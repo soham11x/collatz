@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collatz Reverse Tree Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0f1117;
+      --card: #161922;
+      --foreground: #e5e7eb;
+      --muted-foreground: #9ca3af;
+      --border: #2a2f3d;
+      --primary: #60a5fa;
+      --primary-foreground: #0b1120;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #34d399;
+      --chart-3: #fbbf24;
+      --chart-4: #c084fc;
+      --chart-5: #f472b6;
+      --chart-6: #38bdf8;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f8fafc;
+        --card: #ffffff;
+        --foreground: #0f172a;
+        --muted-foreground: #64748b;
+        --border: #cbd5e1;
+        --primary: #2563eb;
+        --primary-foreground: #ffffff;
+        --error: #dc2626;
+        --chart-1: #2563eb;
+        --chart-2: #059669;
+        --chart-3: #d97706;
+        --chart-4: #9333ea;
+        --chart-5: #db2777;
+        --chart-6: #0284c7;
+      }
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full">
+
+  <!-- Top Controls Bar -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="font-semibold text-sm tracking-tight pr-2 border-r border-[var(--border)]">
+        Collatz Tree
+      </div>
+
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Layers</span>
+        <input id="inp-layers" type="number" min="0" value="3"
+          class="w-16 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+      </label>
+
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Trunk 2ⁿ</span>
+        <input id="inp-trunk" type="number" min="2" value="14"
+          class="w-16 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+      </label>
+
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Doublings/ray</span>
+        <input id="inp-ray" type="number" min="1" value="6"
+          class="w-16 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+      </label>
+
+      <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+        <span>Angle</span>
+        <input id="inp-angle" type="range" min="0" max="180" step="1" value="90"
+          class="w-24 accent-[var(--primary)] cursor-pointer" />
+        <span id="angle-val" class="font-mono tabular-nums text-[var(--foreground)] w-9">90°</span>
+      </label>
+
+      <button id="btn-generate"
+        class="px-3 py-1 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
+        Generate
+      </button>
+
+      <button id="btn-fit"
+        class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)] transition-colors cursor-pointer">
+        Fit View
+      </button>
+    </div>
+
+    <div id="stats" class="font-mono tabular-nums text-[var(--muted-foreground)]"></div>
+  </header>
+
+  <!-- Interactive Canvas Stage -->
+  <main class="relative flex-1 min-h-0 w-full overflow-hidden">
+    <canvas id="canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+    <!-- Legend Overlay -->
+    <div class="pointer-events-none absolute top-3 left-3 bg-[var(--card)]/90 backdrop-blur-sm border border-[var(--border)] rounded-lg px-3 py-2 text-xs space-y-1.5 shadow-sm">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-1)"></span>2ⁿ Trunk</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-2)"></span>L₁</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-3)"></span>L₂</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-4)"></span>L₃</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-5)"></span>L₄+</span>
+      </div>
+      <div class="flex items-center gap-x-3 text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--foreground)]"></span>Odd</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border-2 border-[var(--foreground)]"></span>Even (2ᵏx)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white border border-[var(--border)]"></span>Odd ≡0 mod 3 (sink)</span>
+      </div>
+    </div>
+
+    <!-- Hover Tooltip -->
+    <div id="tooltip"
+      class="pointer-events-none hidden absolute z-20 bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-lg max-w-xs">
+      <div id="tt-num" class="font-mono font-bold text-sm text-[var(--foreground)] break-all"></div>
+      <div id="tt-meta" class="text-[var(--muted-foreground)] mt-0.5"></div>
+      <div id="tt-edge" class="font-mono text-[var(--muted-foreground)] mt-0.5 break-all"></div>
+      <div id="tt-branch" class="hidden font-mono text-[var(--foreground)] mt-1 pt-1 border-t border-[var(--border)] break-all"></div>
+    </div>
+  </main>
+
+  <!-- Bottom Trace Bar -->
+  <footer class="shrink-0 bg-[var(--card)] border-t border-[var(--border)] px-4 py-2 text-xs flex items-center justify-between gap-3">
+    <div id="trace-out" class="font-mono text-[var(--muted-foreground)] truncate">
+      Hover any dot to see its number · Click a dot to trace its path to 1 · Scroll to zoom, drag to pan
+    </div>
+    <button id="btn-clear" class="hidden shrink-0 px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+      Clear trace
+    </button>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('tooltip');
+    const ttNum = document.getElementById('tt-num');
+    const ttMeta = document.getElementById('tt-meta');
+    const ttEdge = document.getElementById('tt-edge');
+    const ttBranch = document.getElementById('tt-branch');
+    const statsEl = document.getElementById('stats');
+    const traceOut = document.getElementById('trace-out');
+    const btnClear = document.getElementById('btn-clear');
+
+    const inpLayers = document.getElementById('inp-layers');
+    const inpTrunk = document.getElementById('inp-trunk');
+    const inpRay = document.getElementById('inp-ray');
+    const inpAngle = document.getElementById('inp-angle');
+    const angleVal = document.getElementById('angle-val');
+
+    // Tree state
+    let nodes = [];
+    let hoveredNode = null;
+    let selectedNode = null;
+    let activePathSet = null;
+
+    // Camera state (world -> screen: sx = wx * cam.scale + cam.x, sy = wy * cam.scale + cam.y)
+    const cam = { x: 0, y: 0, scale: 1 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let camStart = { x: 0, y: 0 };
+    let didMove = false;
+
+    // Theme palette cache
+    let palette = {};
+    function refreshPalette() {
+      const s = getComputedStyle(document.documentElement);
+      const get = v => s.getPropertyValue(v).trim();
+      palette = {
+        bg: get('--background'),
+        card: get('--card'),
+        fg: get('--foreground'),
+        muted: get('--muted-foreground'),
+        border: get('--border'),
+        primary: get('--primary'),
+        error: get('--error'),
+        layers: [
+          get('--chart-1'),
+          get('--chart-2'),
+          get('--chart-3'),
+          get('--chart-4'),
+          get('--chart-5'),
+          get('--chart-6')
+        ]
+      };
+    }
+
+    function layerColor(layer) {
+      return palette.layers[Math.min(layer, palette.layers.length - 1)];
+    }
+
+    function formatBigInt(n) {
+      const s = n.toString();
+      if (s.length <= 18) {
+        return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      }
+      return `${s.slice(0, 6)}…${s.slice(-6)} (${s.length} digits)`;
+    }
+
+    function generateTree() {
+      const maxLayers = Math.max(0, parseInt(inpLayers.value, 10) || 0);
+      const trunkSteps = Math.max(2, parseInt(inpTrunk.value, 10) || 14);
+      const rayDoublings = Math.max(1, parseInt(inpRay.value, 10) || 6);
+      const branchAngleDeg = Math.min(180, Math.max(0, parseFloat(inpAngle.value) || 0));
+      const branchTurn = (branchAngleDeg * Math.PI) / 180;
+
+      nodes = [];
+      hoveredNode = null;
+      selectedNode = null;
+      activePathSet = null;
+      btnClear.classList.add('hidden');
+      traceOut.textContent = 'Hover any dot to see its number · Click a dot to trace its path to 1 · Scroll to zoom, drag to pan';
+
+      const TRUNK_STEP = 40;
+      const BASE_RAY_STEP = 34;
+
+      // 1. Build 2^n trunk rising straight up from root 1 at (0, 0)
+      const trunkNodes = [];
+      for (let k = 0; k <= trunkSteps; k++) {
+        const val = 1n << BigInt(k);
+        const node = {
+          idx: nodes.length,
+          val,
+          parent: k === 0 ? null : trunkNodes[k - 1],
+          x: 0,
+          y: -k * TRUNK_STEP,
+          layer: 0,
+          odd: k === 0,
+          mod3: Number(val % 3n),
+          edgeType: k === 0 ? 'root' : 'even',
+          r: k === 0 ? 7.5 : 5.2
+        };
+        nodes.push(node);
+        trunkNodes.push(node);
+      }
+
+      // BFS queue of odd branch roots to expand
+      const queue = [];
+      const TRUNK_ANGLE = -Math.PI / 2;
+
+      // 2. Attach L1 odd branches to trunk at k = 4, 6, 8, ...
+      // Alternating pairs: 2 on left (5, 21), 2 on right (85, 341), 2 on left (1365, 5461), ...
+      if (maxLayers >= 1) {
+        let trunkBranchIdx = 0;
+        for (let k = 4; k < trunkNodes.length; k += 2) {
+          const parentNode = trunkNodes[k];
+          const oddVal = (parentNode.val - 1n) / 3n;
+
+          // Pair rule: indices 0,1 -> left (-1); 2,3 -> right (+1); 4,5 -> left (-1); ...
+          const side = (Math.floor(trunkBranchIdx / 2) % 2 === 0) ? -1 : 1;
+          trunkBranchIdx++;
+
+          const angle = TRUNK_ANGLE + side * branchTurn;
+          const ox = parentNode.x + Math.cos(angle) * (BASE_RAY_STEP * 1.25);
+          const oy = parentNode.y + Math.sin(angle) * (BASE_RAY_STEP * 1.25);
+
+          const oddNode = {
+            idx: nodes.length,
+            val: oddVal,
+            parent: parentNode,
+            x: ox,
+            y: oy,
+            layer: 1,
+            odd: true,
+            mod3: Number(oddVal % 3n),
+            edgeType: 'odd',
+            r: 5.0
+          };
+          nodes.push(oddNode);
+          queue.push({ node: oddNode, angle, stepLen: BASE_RAY_STEP });
+        }
+      }
+
+      // 3. BFS expand each odd node: grow its 2^d * m ray and spawn next-layer odd branches
+      // Odd 0 mod 3 nodes are sinks (only 2^k * m doubles), so collapse their remaining branch to the single dot
+      let qHead = 0;
+      while (qHead < queue.length) {
+        const { node: oddNode, angle, stepLen } = queue[qHead++];
+        if (oddNode.mod3 === 0) continue;
+
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        const curLayer = oddNode.layer;
+        const canSpawn = curLayer < maxLayers;
+
+        let prev = oddNode;
+        let childBranchIdx = 0;
+
+        for (let d = 1; d <= rayDoublings; d++) {
+          const evenVal = oddNode.val << BigInt(d);
+          const ex = prev.x + dx * stepLen;
+          const ey = prev.y + dy * stepLen;
+
+          const evenNode = {
+            idx: nodes.length,
+            val: evenVal,
+            parent: prev,
+            x: ex,
+            y: ey,
+            layer: curLayer,
+            odd: false,
+            mod3: Number(evenVal % 3n),
+            edgeType: 'even',
+            r: Math.max(2.2, 4.3 - curLayer * 0.45)
+          };
+          nodes.push(evenNode);
+          prev = evenNode;
+
+          if (canSpawn && (evenVal - 1n) % 3n === 0n) {
+            const childOddVal = (evenVal - 1n) / 3n;
+            if (childOddVal > 1n) {
+              // Same alternating pair rule: 2 on one side of parent ray, 2 on the other
+              const side = (Math.floor(childBranchIdx / 2) % 2 === 0) ? -1 : 1;
+              childBranchIdx++;
+
+              const childAngle = angle + side * branchTurn;
+              const nextStep = Math.max(10, stepLen * 0.72);
+
+              const cx = evenNode.x + Math.cos(childAngle) * (nextStep * 1.15);
+              const cy = evenNode.y + Math.sin(childAngle) * (nextStep * 1.15);
+
+              const childNode = {
+                idx: nodes.length,
+                val: childOddVal,
+                parent: evenNode,
+                x: cx,
+                y: cy,
+                layer: curLayer + 1,
+                odd: true,
+                mod3: Number(childOddVal % 3n),
+                edgeType: 'odd',
+                r: Math.max(2.6, 5.0 - curLayer * 0.45)
+              };
+              nodes.push(childNode);
+              queue.push({ node: childNode, angle: childAngle, stepLen: nextStep });
+            }
+          }
+        }
+      }
+
+      const reachedLayer = nodes.reduce((m, n) => Math.max(m, n.layer), 0);
+      statsEl.textContent = `${nodes.length.toLocaleString()} dots · L0–L${reachedLayer}`;
+
+      fitView();
+    }
+
+    function fitView() {
+      if (!nodes.length) return;
+      const rect = canvas.getBoundingClientRect();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      }
+      const pad = 54;
+      const worldW = Math.max(120, maxX - minX);
+      const worldH = Math.max(120, maxY - minY);
+      const scale = Math.min((rect.width - pad * 2) / worldW, (rect.height - pad * 2) / worldH, 2.2);
+
+      cam.scale = Math.max(0.05, scale);
+      cam.x = rect.width / 2 - ((minX + maxX) / 2) * cam.scale;
+      cam.y = rect.height / 2 - ((minY + maxY) / 2) * cam.scale;
+      draw();
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function draw() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.scale(cam.scale, cam.scale);
+
+      const hasPath = activePathSet !== null;
+
+      // Subtle dashed 1 -> 4 trivial cycle arc on the left of the root
+      if (nodes.length >= 3) {
+        const n1 = nodes[0];
+        const n4 = nodes[2];
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(n1.x - 8, n1.y);
+        ctx.bezierCurveTo(n1.x - 36, n1.y, n4.x - 36, n4.y, n4.x - 8, n4.y);
+        ctx.strokeStyle = palette.muted;
+        ctx.globalAlpha = hasPath ? 0.18 : 0.45;
+        ctx.lineWidth = 1.2 / Math.sqrt(cam.scale);
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw edges
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i];
+        const p = n.parent;
+        if (!p) continue;
+
+        const inPath = hasPath && activePathSet.has(n.idx) && activePathSet.has(p.idx);
+        if (hasPath && inPath) continue; // draw highlighted edges on top
+
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(n.x, n.y);
+        ctx.strokeStyle = layerColor(n.layer);
+        ctx.globalAlpha = hasPath ? 0.14 : (n.layer === 0 ? 0.9 : (n.edgeType === 'odd' ? 0.85 : 0.65));
+        ctx.lineWidth = (n.layer === 0 ? 2.4 : (n.edgeType === 'odd' ? 1.6 : 1.3)) / Math.pow(cam.scale, 0.35);
+        ctx.stroke();
+      }
+
+      // Draw highlighted path edges on top
+      if (hasPath) {
+        ctx.save();
+        ctx.strokeStyle = palette.primary;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 3.0 / Math.pow(cam.scale, 0.35);
+        for (const idx of activePathSet) {
+          const n = nodes[idx];
+          if (n.parent && activePathSet.has(n.parent.idx)) {
+            ctx.beginPath();
+            ctx.moveTo(n.parent.x, n.parent.y);
+            ctx.lineTo(n.x, n.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Draw dots (no text inside dots!)
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const inPath = hasPath && activePathSet.has(n.idx);
+        const isHovered = hoveredNode && hoveredNode.idx === n.idx;
+        const isSelected = selectedNode && selectedNode.idx === n.idx;
+
+        const alpha = hasPath ? (inPath || isHovered ? 1 : 0.16) : 0.95;
+        const radius = n.r * (isHovered || isSelected ? 1.45 : 1);
+        const col = layerColor(n.layer);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+
+        if (n.odd && n.mod3 === 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = col;
+          ctx.stroke();
+        } else if (n.odd) {
+          ctx.fillStyle = col;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = palette.bg;
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = inPath ? palette.primary : col;
+          ctx.stroke();
+        }
+
+        // Hover / selected outer halo
+        if (isHovered || isSelected) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius + 3.5, 0, Math.PI * 2);
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = palette.fg;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - cam.x) / cam.scale,
+        y: (sy - cam.y) / cam.scale
+      };
+    }
+
+    function findHit(sx, sy) {
+      const { x, y } = screenToWorld(sx, sy);
+      const hitPad = Math.max(8 / cam.scale, 4);
+      let best = null;
+      let bestDistSq = Infinity;
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        const dx = n.x - x;
+        const dy = n.y - y;
+        const limit = n.r + hitPad;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= limit * limit && d2 < bestDistSq) {
+          best = n;
+          bestDistSq = d2;
+        }
+      }
+      return best;
+    }
+
+    function positionTooltip(sx, sy, n) {
+      ttNum.textContent = formatBigInt(n.val);
+      const role = n.layer === 0 ? (n.val === 1n ? 'Root (1)' : '2ⁿ Trunk') : `Layer L${n.layer}`;
+      const parity = n.odd ? 'odd' : 'even';
+      const mod3Text = `${n.val % 3n} mod 3${n.mod3 === 0 ? ' · dead end' : ''}`;
+      ttMeta.textContent = `${role} · ${parity} · ≡ ${mod3Text}`;
+
+      if (n.parent) {
+        const op = n.edgeType === 'odd' ? '3n + 1' : 'n / 2';
+        ttEdge.textContent = `${op} → ${formatBigInt(n.parent.val)}`;
+      } else {
+        ttEdge.textContent = '1 → 4 → 2 → 1 (trivial loop)';
+      }
+
+      if (n.odd) {
+        const m = formatBigInt(n.val);
+        const d1 = formatBigInt(n.val * 2n);
+        const d2 = formatBigInt(n.val * 4n);
+        const d3 = formatBigInt(n.val * 8n);
+        ttBranch.textContent = n.val === 1n
+          ? `Trunk: 2ᵏ (k ≥ 1) = ${d1}, ${d2}, ${d3}, …`
+          : `Branch: 2ᵏ · ${m} (k ≥ 1) = ${d1}, ${d2}, ${d3}, …`;
+        ttBranch.classList.remove('hidden');
+      } else {
+        ttBranch.classList.add('hidden');
+      }
+
+      tooltip.classList.remove('hidden');
+      const rect = canvas.getBoundingClientRect();
+      const ttW = tooltip.offsetWidth;
+      const ttH = tooltip.offsetHeight;
+      let left = sx + 14;
+      let top = sy - ttH - 10;
+      if (left + ttW > rect.width - 8) left = sx - ttW - 14;
+      if (top < 8) top = sy + 16;
+      tooltip.style.left = `${Math.max(8, left)}px`;
+      tooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function selectNode(n) {
+      if (!n || (selectedNode && selectedNode.idx === n.idx)) {
+        selectedNode = null;
+        activePathSet = null;
+        btnClear.classList.add('hidden');
+        traceOut.textContent = 'Hover any dot to see its number · Click a dot to trace its path to 1 · Scroll to zoom, drag to pan';
+      } else {
+        selectedNode = n;
+        activePathSet = new Set();
+        const seq = [];
+        let cur = n;
+        while (cur) {
+          activePathSet.add(cur.idx);
+          seq.push(cur.val.toString());
+          cur = cur.parent;
+        }
+        traceOut.textContent = `Path (${seq.length - 1} steps): ${seq.join(' → ')}`;
+        btnClear.classList.remove('hidden');
+      }
+      draw();
+    }
+
+    // Pointer interactions
+    canvas.addEventListener('pointerdown', e => {
+      isDragging = true;
+      didMove = false;
+      dragStart = { x: e.clientX, y: e.clientY };
+      camStart = { x: cam.x, y: cam.y };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (isDragging) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) didMove = true;
+        cam.x = camStart.x + dx;
+        cam.y = camStart.y + dy;
+        tooltip.classList.add('hidden');
+        draw();
+        return;
+      }
+
+      const hit = findHit(sx, sy);
+      if (hit !== hoveredNode) {
+        hoveredNode = hit;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+        draw();
+      }
+      if (hit) {
+        positionTooltip(sx, sy, hit);
+      } else {
+        tooltip.classList.add('hidden');
+      }
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      if (!isDragging) return;
+      isDragging = false;
+      canvas.releasePointerCapture(e.pointerId);
+      if (!didMove) {
+        const rect = canvas.getBoundingClientRect();
+        const hit = findHit(e.clientX - rect.left, e.clientY - rect.top);
+        selectNode(hit);
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      if (hoveredNode) {
+        hoveredNode = null;
+        draw();
+      }
+      tooltip.classList.add('hidden');
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+      const newScale = Math.min(25, Math.max(0.02, cam.scale * factor));
+      cam.x = sx - (sx - cam.x) * (newScale / cam.scale);
+      cam.y = sy - (sy - cam.y) * (newScale / cam.scale);
+      cam.scale = newScale;
+      draw();
+    }, { passive: false });
+
+    document.getElementById('btn-generate').addEventListener('click', generateTree);
+    document.getElementById('btn-fit').addEventListener('click', fitView);
+    btnClear.addEventListener('click', () => selectNode(null));
+
+    [inpLayers, inpTrunk, inpRay].forEach(inp => {
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') generateTree();
+      });
+    });
+
+    inpAngle.addEventListener('input', () => {
+      angleVal.textContent = `${inpAngle.value}°`;
+      generateTree();
+    });
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('themechange', () => { refreshPalette(); draw(); });
+
+    refreshPalette();
+    resize();
+    generateTree();
+  </script>
+</body>
+</html>

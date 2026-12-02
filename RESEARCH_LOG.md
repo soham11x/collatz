@@ -1,0 +1,174 @@
+# Collatz Research Log — From `1` & the `2^n` Trunk to the `$q$-Machine`
+
+This log captures our step-by-step investigation of the Collatz Conjecture from first principles, building up from `1` and the `2^n` trunk to an odd-only generative grammar, a Base-2 $\leftrightarrow$ Base-3 block-exchange operator, and exact cycle bounds.
+
+---
+
+## 1. Starting from `1` and the `2^n` Trunk
+
+Under the standard Collatz map $C(n) = n/2$ (even) or $3n+1$ (odd):
+- Since $3n+1 \ge 4$ for all $n \ge 1$, no odd number can jump directly to `1`. Every converging trajectory must enter the **$2^k$ trunk** ($1, 2, 4, 8, 16, 32, \dots$) and slide down by halving.
+- **Layer 1 ($\mathcal{L}_1$) — Odd numbers hitting $2^k$ in one step:**
+  $$3m + 1 = 2^k \iff m = \frac{2^k - 1}{3}.$$
+  This is an integer iff $k = 2j$ is even ($j \ge 1$), giving:
+  $$\mathcal{L}_1 = \left\{\frac{4^j - 1}{3} : j \ge 1\right\} = \{1, 5, 21, 85, 341, 1365, \dots\}.$$
+  - Recurrence: $m_{j+1} = 4m_j + 1$.
+  - Binary form: alternating `1010...01`.
+
+---
+
+## 2. Backward Branching & `0 (mod 3)` Sinks
+
+For any odd number $x$, $(x-1)/3$ is never an odd integer (either non-integer or even). Thus every odd $x$ must first be reached via its even doubling ray $2x, 4x, 8x, \dots = 2^k x$, which then spawns odd preimages $n = \frac{2^k x - 1}{3}$ according to $x \bmod 3$:
+
+1. **$x \equiv 0 \pmod 3$ (Sinks / Dead Ends):** $2^k x - 1 \equiv 2 \pmod 3$ for all $k \ge 1$. Multiples of $3$ (such as `21` in $\mathcal{L}_1$, `3` in $\mathcal{L}_2$, `75` in $\mathcal{L}_3$) have **zero odd preimages**; their entire remaining backward branch is purely the even ray $2^k x$ ($k \ge 1$).
+2. **$x \equiv 1 \pmod 3$:** Odd preimages occur at **even** $k = 2, 4, 6, \dots$: $c_j = \frac{4^j x - 1}{3}$.
+3. **$x \equiv 2 \pmod 3$:** Odd preimages occur at **odd** $k = 1, 3, 5, \dots$: $c_j = \frac{2 \cdot 4^{j-1} x - 1}{3}$.
+
+Within any infinite odd branch, consecutive elements step by **$c \mapsto 4c + 1$**, which cycles residues mod $3$ through $(+0, +1, +2)$—so **1 in every 3** odd children is immediately a $0 \pmod 3$ sink.
+
+### Interactive Visualizers Built
+- [collatz_tree_explorer.html](collatz_tree_explorer.html): Full-canvas reverse tree with `1` as root, `2^n` as vertical trunk, alternating two-left / two-right branching, collapsed solid-white `0 mod 3` sink dots, hover tooltips with `2^k · m` branch expressions, and `0°–180°` angle sweep.
+- [collatz_odd_tree.html](collatz_odd_tree.html): Odd-only (Syracuse) tree collapsing all even doubling rays into `$4c+1$` odd stems, with an automatic two-pass bottom-up bounding-box layout (`measureStem` $\to$ `placeStem`) guaranteeing **zero branch collisions** at any depth or width.
+
+### Exact Residue-DP Counter
+- [odd_tree_counts.py](odd_tree_counts.py): Counts exact odd dots per layer (`Total`, `1 mod 3`, `2 mod 3`, `Sinks`) for arbitrary `(layers, trunk_odds, branch_odds)`. Because the first child's residue mod $3$ depends on its parent mod $9$ (and recursively mod $3^{\text{layers}+1}$), tracking grouped residue classes mod $3^{\text{layers}+1}$ computes exact counts in milliseconds (verified against direct BigInt traversal).
+
+---
+
+## 3. The Reframed Conjecture
+
+Define $\mathcal{L}_0 = \{1\}$, $\mathcal{L}_1 = \{5, 21, 85, \dots\}$, and for each non-sink $p \in \mathcal{L}_\ell$, generate its `$4c+1$` stem in $\mathcal{L}_{\ell+1}$ starting from $\frac{4p-1}{3}$ (if $p \equiv 1 \pmod 3$) or $\frac{2p-1}{3}$ (if $p \equiv 2 \pmod 3$).
+
+> **Reframed Collatz Conjecture:** $\bigcup_{\ell=0}^{\infty} \mathcal{L}_\ell = \mathbb{O}^+ = \{1, 3, 5, 7, \dots\}$.
+
+Since every odd $n$ has out-degree $1$ under $S(n) = \frac{3n+1}{2^v}$, failing to cover $\mathbb{O}^+$ is equivalent to the existence of either **(A) a non-trivial cycle** or **(B) a divergent orbit**—both confined strictly to the `1` and `2 (mod 3)` subgraph (since no forward image of an odd integer is ever $0 \pmod 3$).
+
+---
+
+## 4. Base-2 $\leftrightarrow$ Base-3 Duality & The Block-Exchange Operator $E$
+
+Combining Base 2 (`mod 4`: $1 \pmod 4$ drops immediately, $3 \pmod 4$ climbs) with Base 3 (`mod 3`: sinks vs. branching) splits odd integers into 6 classes mod $12$.
+
+Writing any odd $n \ne -1$ uniquely by its trailing binary `1`s—let $a = \nu_2(n + 1) \ge 1$ so $n = 2^a q - 1$ ($q$ odd):
+1. For $a \ge 2$, $n$ undergoes **exactly $a - 1$ climbing steps** ($v = 1$), reaching a peak $m = 2 \cdot 3^{a-1} q - 1$, which is **always $\equiv 5 \pmod{12}$** ($1 \pmod 4$ and $2 \pmod 3$).
+2. The peak then drops in one step of valuation $1 + b$, where $b = \nu_2(3^a q - 1) \ge 1$.
+3. Remarkably, the **same formula holds for $a = 1$** ($n \equiv 1 \pmod 4$, 0 climbs + 1 drop), yielding the unified **Block-Exchange Operator**:
+   $$E(2^a q - 1) = \frac{3^a q - 1}{2^b}, \qquad a = \nu_2(n+1) \ge 1,\;\; b = \nu_2(3^a q - 1) \ge 1.$$
+
+Equivalently, in terms of $n$:
+$$E(n) = \frac{3^a}{2^{a+b}}\, n + \frac{3^a - 2^a}{2^{a+b}}.$$
+
+### Key Identities & Empirical Findings ([block_exchange_lab.py](block_exchange_lab.py), [block_deep_probe.py](block_deep_probe.py))
+1. **Exact 3-Adic Pinning Identity (100% theorem):**
+   $$2^b E(n) + 1 = 3^a q \implies 3^a \mid (2^b E(n) + 1).$$
+   Every intermediate node $n_1$ between blocks $(a_1, b_1)$ and $(a_2, b_2)$ is simultaneously pinned mod $3^{a_1}$ (entering) and mod $2^{a_2}$ (leaving), hence uniquely determined modulo $2^{a_2} 3^{a_1}$.
+2. **Exact Sign Flip ($n > 0$ vs. $n < 0$):**
+   Because the additive drift $\frac{3^a - 2^a}{2^{a+b}}$ is always positive, any **positive** cycle requires $B/A > \log_2(3/2) \approx 0.5850$, while any **negative** cycle requires $B/A < 0.5850$:
+   - `-5` is a **1-block** cycle `(a=2, b=1)` ($B/A = 0.5000$).
+   - `-17 ↔ -41` is a **2-block** cycle `(4,1) → (3,3)` ($B/A = 4/7 \approx 0.5714$).
+3. **Exact `mod 8` Climbing-Streak Gate:**
+   A growing block ($b = 1$) can chain into another climbing block ($a' \ge 2$) **only if**:
+   - $a$ even $\implies q \equiv 7 \pmod 8$ ($q \equiv 3 \pmod 8$ forces $a' = 1$ drop),
+   - $a$ odd $\implies q \equiv 5 \pmod 8$ ($q \equiv 1 \pmod 8$ forces $a' = 1$ drop).
+4. **Statistical Drift (100,000 odd integers):**
+   $\mathbb{E}[a] = 2.000$, $\mathbb{E}[b] = 2.000$, $\text{Corr}(a, b) \approx 0.00035$, average shrink **$-0.830$ bits/block**.
+
+---
+
+## 5. The `$q$-Machine` & Exact $r$-Block Cycle Theorems
+
+Rewriting $E$ directly in terms of the odd core $q_k = (n_k + 1)/2^{a_k}$ gives the **`$q$-Machine`**:
+$$2^{a_{k+1} + b_k}\, q_{k+1} \;=\; 3^{a_k}\, q_k \;+\; (2^{b_k} - 1).$$
+
+### Theorem 1 (1-Block & 2-Block Exponential Bounds)
+Closing the $q$-machine causes the leading $3^A$ terms to telescope and cancel identically:
+- **1-block ($r = 1$):** $(2^{a+b} - 3^a) q_0 = 2^b - 1 \implies 0 < 1 - \frac{3^a}{2^{a+b}} < 2^{-a}$ (positive).
+- **2-block ($r = 2$, $a_1 \ge a_2$):**
+  $$(2^{A+B} - 3^A)\, q_0 = 3^{a_2}(2^{b_1} - 1) + 2^{a_2 + b_1}(2^{b_2} - 1) \implies 0 < 1 - \frac{3^A}{2^{A+B}} < \frac{3}{2}\left(\frac{\sqrt{3}}{2}\right)^A.$$
+  *(Verified across 5,037 tuples; naive extension without $b$-rotation breaks at $r_{\text{crit}} = \frac{1}{1 - \log_3 2} \approx 2.71$.)*
+
+### Theorem 2 (Universal $r$-Block Rotation Theorem — All $r \ge 1$)
+Let $\gamma_i = a_i \ln 3 - (a_i + b_i)\ln 2$ and $S_k = \sum_{i=1}^k \gamma_i$ ($S_0 = 0$, $S_r < 0$ for any positive cycle). Rotating the cycle to start at $m \in \{0, \dots, r-1\}$ minimizing $S_m$ guarantees every rotated partial sum satisfies $\tilde{S}_k \ge S_r$. Dividing the exact $r$-block telescoping equation for $q_m$ by $2^{A+B}$ bounds every single term by $2^{-a_{m+1}}$:
+$$0 \;<\; 1 - \frac{3^A}{2^{A+B}} \;<\; \frac{r}{2^{a_{m+1}} q_m} \;=\; \frac{r}{n_m + 1} \;\le\; \frac{r}{n_{\min} + 1}.$$
+*(Verified on 10,934 synthetic $r$-block cycles across $r = 1 \dots 8$: 100% pass.)*
+
+### Negative-Cycle Shadow Escape ([shadow_and_cycles_lab.py](shadow_and_cycles_lab.py))
+Engineered numbers $n_0 = 2^M - c$ ($c \in \{1, 5, 17\}$) can mimic a negative cycle of length $(A, B)$ for at most $\lfloor M / (A+B) \rfloor$ loops before the $2^M$ buffer burns out and $3^{kA}$ crashes into the bottom bits (e.g., `2^100 - 5` peaks at block `33` and drops below $n_0$ at block `36`; `2^100 - 17` peaks at block `17` and drops below $n_0$ at block `19`).
+
+---
+
+## 6. Pushing Further: Continued-Fraction Lower Bounds & Bit-Transition Shattering ([push_bounds.py](push_bounds.py))
+
+### Immediate Consequence of Theorem 2
+Applying our Universal $r$-Block Rotation Theorem $0 < 1 - \frac{3^A}{2^{A+B}} < \frac{r}{n_{\min} + 1}$ with $r \le A$ and the empirical verification floor $n_{\min} \ge 2^{71}$ against the upper convergents of $\log_2 3$:
+- Every upper convergent up through $k = 21$ ($A = 6{,}586{,}818{,}670$, gap $1 - 3^A/2^K \approx 1.012 \times 10^{-11}$) requires $r > 2.39 \times 10^{10} > A$, which is **impossible**.
+- The first upper convergent that can even satisfy $r \le A$ is **$k = 23$**: $A = 137{,}528{,}045{,}312$ odd steps ($K = 217{,}976{,}794{,}617$ halvings), where Theorem 2 still forces **$r > 2.12 \times 10^9$ blocks**.
+
+### Bit-Transition Shattering
+Measuring binary bit transitions $T(n) = \text{popcount}(n \oplus (n \gg 1)) - 1$:
+- `2^256 - 1` has `0` transitions (density `0.0000`, maximally ordered for a climbing block).
+- A **single** application of $E$ produces a `396`-bit number with `200` transitions (density **`0.5051`**, matching random coin flips at `0.5000`). Any massive climbing run immediately shatters its own binary order in one block.
+
+---
+
+## 7. Exact Product Identity, Harmonic-Mean Pinch & Stopping-Bit Scaling ([harmonic_and_stopping_lab.py](harmonic_and_stopping_lab.py))
+
+### Theorem 3 (Exact Block Product Identity)
+From the `$q$-machine`, each block satisfies $n_{k+1} + 1 = e^{\gamma_k}(n_k + 1) + (1 - 2^{-b_k})$ with $e^{\gamma_k}(n_k + 1) = n_{k+1} + 2^{-b_k}$. Multiplying $\frac{n_{k+1}+1}{n_k+1}$ around any $r$-block cycle telescopes the LHS to $1$, giving the exact identity:
+$$\frac{2^{A+B}}{3^A} \;=\; \prod_{k=1}^{r} \frac{n_k + 1}{n_k + 2^{-b_{k-1}}}.$$
+*(Verified to `0.00e+00` on `n = 1`, `n = -5`, and `-17 ↔ -41`.)*
+
+### Corollary (Two-Sided Harmonic-Mean Pinch for Positive Cycles)
+Taking $\ln$ of Theorem 3 yields an immediate 3-line proof of both upper and lower bounds for every positive $r$-block cycle:
+$$\frac{r}{2(n_{\max} + 1)} \;<\; \frac{1}{2}\sum_{k=1}^{r} \frac{1}{n_k + 1} \;<\; (A + B)\ln 2 - A\ln 3 \;<\; \sum_{k=1}^{r} \frac{1}{n_k} \;<\; \frac{r}{n_{\min}}.$$
+Thus the harmonic mean of the block-entry nodes in any positive cycle is pinned within a factor of $2$ of $\frac{r}{(A+B)\ln 2 - A\ln 3}$.
+
+### Stopping-Bit Ratio $V_{\text{stop}} / \log_2 n$
+Across all 250,000 odd integers $n \le 500{,}001$, total halvings $V_{\text{stop}} = \sum (a_i + b_i)$ until $E^{(k)}(n) < n$ stays tightly bounded relative to $\log_2 n$:
+- Overall record up to `500,001`: `n = 27` (`V/log2(n) = 12.408`).
+- Decade maxima: `703` (`8.776`), `35,655` (`8.927`), `270,271` (`9.421`).
+- Adversarial `2^M - 1` up to `M = 320` (96-digit integer): `V/M` stays in `2.0–4.2`.
+
+---
+
+## 8. Pure Algebraic Sharpenings (Theorems 4 & 5)
+
+### Theorem 4 (Sharp `$q$-Machine` Cycle Bound — Strictly Beating $A / (3 n_{\min})$)
+For every integer $b \ge 1$, the elementary inequality $1 - 2^{-b} \le \frac{b}{2}$ holds (with equality iff $b = 1$). Substituting this into Theorem 3 yields, for **every** positive Collatz cycle:
+$$0 \;<\; (A + B)\ln 2 - A\ln 3 \;<\; \sum_{k=1}^{r} \frac{1 - 2^{-b_{k-1}}}{n_{\min} + 2^{-b_{k-1}}} \;<\; \frac{B}{2\, n_{\min}}.$$
+Since $B \approx A \log_2(3/2) \approx 0.58496\, A$:
+1. The upper bound is $\approx \frac{0.2925\, A}{n_{\min}}$, **strictly sharper** than the classical Syracuse bound $\frac{A}{3\, n_{\min}} \approx \frac{0.3333\, A}{n_{\min}}$ (saving $>12\%$ unconditionally because all $(a_k - 1)$ climbing steps in each block telescope into a single $(1 - 2^{-b_k})$ term).
+2. Since $b_k \ge 1$ for every block, $r \le B \approx 0.585\, A$ (tightening $r \le A$ by $41.5\%$).
+
+### Theorem 5 (Prime-Wipe Coprimality & Exact Base-2 / Base-3 Parity Lock)
+From $2^{a_{k+1}+b_k} q_{k+1} = 3^{a_k} q_k + (2^{b_k} - 1)$:
+1. **Prime-Wipe Law:** $\gcd(q_k, q_{k+1}) \mid (2^{b_k} - 1)$. In particular, **every $b_k = 1$ block completely wipes the prime factorization of $q_k$**: $\gcd(q_k, q_{k+1}) = 1$ and $3 \nmid q_{k+1}$.
+2. **Exact Base-2 $\leftrightarrow$ Base-3 Parity Lock:**
+   - $b_k$ is **odd** $\iff n_{k+1} \equiv 1 \pmod 3 \iff 3 \nmid q_{k+1}$.
+   - $b_k$ is **even** $\iff n_{k+1} \equiv 2 \pmod 3 \iff 3 \mid q_{k+1}$; moreover, by Lifting the Exponent, $\nu_3(q_{k+1}) = 1 + \nu_3(b_k)$ whenever $1 + \nu_3(b_k) < a_k + \nu_3(q_k)$.
+   - Corollary: in any all-$b=1$ (or all-odd-$b$) cycle, **every** block-entry node satisfies $n_k \equiv 1 \pmod 3$.
+
+---
+
+## 9. Theorem 6: Peak-Valley Pairing Bound (Beating $\frac{A}{3 n_{\min}}$ by 22%)
+
+Partition the blocks of any non-trivial positive cycle ($n_{\min} \ge 3$) into $S_{11} = \{(a=1, b=1)\}$ and its complement $\overline{S_{11}}$ (blocks with $b \ge 2$ or $a \ge 2, b = 1$). Notice:
+- Whenever block $k$ is in $S_{11}$, $n_{k+1} = \frac{3 n_k + 1}{4} \ge n_{\min} \implies n_k + \frac{1}{2} \ge \frac{8 n_{\min} + 1}{6} > \frac{4}{3} n_{\min}$.
+- Whenever block $k-1$ has $(a \ge 2, b = 1)$, $n_k > \frac{9}{8} n_{\min}$.
+- Whenever block $k-1$ has $b \ge 2$, $1 - 2^{-b} \le \frac{3}{8} b$.
+
+Classifying every transition $(k-1 \to k)$ around the closed cycle into $S_{11} \to S_{11}$, $\overline{S_{11}} \to \overline{S_{11}}$, and equal-count matched pairs $(S_{11} \to \overline{S_{11}}) + (\overline{S_{11}} \to S_{11})$:
+1. $S_{11} \to S_{11}$: term $< \frac{3}{8 n_{\min}} < \frac{4}{9}\frac{b_{k-1}}{n_{\min}}$.
+2. $\overline{S_{11}} \to \overline{S_{11}}$: term $< \frac{4}{9}\frac{b_{k-1}}{n_{\min}}$ (both for $b \ge 2$ and for $a \ge 2, b = 1$).
+3. Matched pair $(S_{11} \to \overline{S_{11}}) + (\overline{S_{11}} \to S_{11})$:
+   - If the $\overline{S_{11}}$ block has $b = 1$: pair sum $< \frac{1/2 + 3/8}{n_{\min}} = \frac{7}{16}\frac{1+1}{n_{\min}} < \frac{4}{9}\frac{1+1}{n_{\min}}$.
+   - If the $\overline{S_{11}}$ block has $b \ge 2$: pair sum $< \frac{1/2 + 3b/8}{n_{\min}} < \frac{4}{9}\frac{1+b}{n_{\min}}$ (since $\frac{1}{18} < \frac{5}{72}b$ for all $b \ge 2$).
+
+Summing over the entire cycle yields the exact, error-free bound:
+$$0 \;<\; (A + B)\ln 2 - A\ln 3 \;<\; \frac{4}{9}\, \frac{B}{n_{\min}} \;\approx\; \frac{0.2600\, A}{n_{\min}}.$$
+This strictly beats the classical Syracuse bound $\frac{A}{3 n_{\min}} \approx \frac{0.3333\, A}{n_{\min}}$ by **22%**.
+
+
+
+
