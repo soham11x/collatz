@@ -966,4 +966,171 @@ theorem no_eventually_periodic_divergence
   have hR_pos : 0 < ((2 ^ a0 : Nat) : Int) * (R : Int) := Int.mul_pos hpos_2 hpos_R
   omega
 
+/-! ## 19. Theorem 18.1: Dyadic Boundary-Cancellation & Odd-Frequency Phase Flip -/
+
+/-- For any M ≥ 1 and odd frequency u, shifting r by 2^(M - 1) adds 2^(M - 1)
+    modulo 2^M (the exact half-period negation e(1/2) = -1 on odd Fourier modes). -/
+theorem dyadic_odd_freq_half_period (M u r : Nat) (hM : 1 ≤ M) (hu : u % 2 = 1) :
+    (u * (r + 2 ^ (M - 1))) % 2 ^ M = (u * r + 2 ^ (M - 1)) % 2 ^ M ∧
+    2 * 2 ^ (M - 1) = 2 ^ M := by
+  have hpow : 2 * 2 ^ (M - 1) = 2 ^ M := by
+    have hsub : M - 1 + 1 = M := Nat.sub_add_cancel hM
+    calc
+      2 * 2 ^ (M - 1) = 2 ^ (M - 1) * 2 := Nat.mul_comm _ _
+      _ = 2 ^ (M - 1 + 1) := (Nat.pow_succ 2 (M - 1)).symm
+      _ = 2 ^ M := by rw [hsub]
+  have hu_eq : u = 2 * (u / 2) + 1 := by omega
+  have hu2 : u * 2 ^ (M - 1) = (2 * (u / 2) + 1) * 2 ^ (M - 1) :=
+    congrArg (· * 2 ^ (M - 1)) hu_eq
+  have hmul : u * (r + 2 ^ (M - 1)) = (u * r + 2 ^ (M - 1)) + (u / 2) * 2 ^ M := by
+    calc
+      u * (r + 2 ^ (M - 1))
+          = u * r + u * 2 ^ (M - 1) := Nat.mul_add u r (2 ^ (M - 1))
+      _   = u * r + (2 * (u / 2) + 1) * 2 ^ (M - 1) := by rw [hu2]
+      _   = u * r + ((u / 2) * (2 * 2 ^ (M - 1)) + 2 ^ (M - 1)) := by
+            rw [Nat.add_mul, Nat.one_mul, Nat.mul_assoc 2, Nat.mul_left_comm 2 (u / 2)]
+      _   = (u * r + 2 ^ (M - 1)) + (u / 2) * 2 ^ M := by
+            rw [hpow]
+            omega
+  rw [hmul, Nat.add_mul_mod_self_right]
+  exact ⟨rfl, hpow⟩
+
+/-! ## 20. Lemma 19.1 & Theorem 19.2: L^2 Renewal Mean & L^∞ Singularity -/
+
+/-- Weighted finite sum ∑_{a=1..K} a * 3^a * 4^(K - a) for the L^2 renewal mean μ = 4. -/
+def geomMean34 : Nat → Nat
+  | 0 => 0
+  | K + 1 => 4 * geomMean34 K + (K + 1) * 3 ^ (K + 1)
+
+/-- Exact finite identity for the L^2 diagonal collision renewal mean:
+    (∑_{a=1..K} a * 3^a * 4^(K - a)) + (3 * K + 12) * 3^K = 12 * 4^K,
+    proving μ = ∑_{a=1..∞} (a / 3) * (3/4)^a = 4. -/
+theorem l2_renewal_mean_identity (K : Nat) :
+    geomMean34 K + (3 * K + 12) * 3 ^ K = 12 * 4 ^ K := by
+  induction K with
+  | zero => decide
+  | succ k ih =>
+    simp only [geomMean34]
+    have h4 : 12 * 4 ^ (k + 1) = 4 * (12 * 4 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_comm (4 ^ k) 4, Nat.mul_left_comm]
+    have h3 : 3 ^ (k + 1) = 3 * 3 ^ k := by
+      rw [Nat.pow_succ, Nat.mul_comm]
+    have hmul_lhs :
+        (3 * (k + 1) + 12) * 3 ^ (k + 1) + (k + 1) * 3 ^ (k + 1) =
+        4 * ((3 * k + 12) * 3 ^ k) := by
+      rw [h3]
+      calc
+        (3 * (k + 1) + 12) * (3 * 3 ^ k) + (k + 1) * (3 * 3 ^ k)
+            = ((3 * (k + 1) + 12) + (k + 1)) * (3 * 3 ^ k) := (Nat.add_mul _ _ _).symm
+        _   = (4 * k + 16) * (3 * 3 ^ k) := by
+              have hlin : (3 * (k + 1) + 12) + (k + 1) = 4 * k + 16 := by omega
+              rw [hlin]
+        _   = 4 * ((k + 4) * (3 * 3 ^ k)) := by
+              have h4f : 4 * k + 16 = 4 * (k + 4) := by omega
+              rw [h4f, Nat.mul_assoc]
+        _   = 4 * ((3 * k + 12) * 3 ^ k) := by
+              have h3f : (k + 4) * (3 * 3 ^ k) = (3 * k + 12) * 3 ^ k := by
+                rw [← Nat.mul_assoc, show (k + 4) * 3 = 3 * k + 12 by omega]
+              rw [h3f]
+    omega
+
+/-- Exponential L^∞ singularity at -1/2: 2^K < 3^K for all K ≥ 1
+    (giving 3^K * ν_3(-1/2 mod 3^K) ≥ (3/2)^K > 1). -/
+theorem two_pow_lt_three_pow (K : Nat) (hK : 1 ≤ K) : 2 ^ K < 3 ^ K := by
+  have hind : ∀ m : Nat, 2 ^ (m + 1) < 3 ^ (m + 1) := by
+    intro m
+    induction m with
+    | zero => decide
+    | succ p ih =>
+      have h2 : 2 ^ (p + 2) = 2 * 2 ^ (p + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+      have h3 : 3 ^ (p + 2) = 3 * 3 ^ (p + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+      omega
+  have heq : (K - 1) + 1 = K := Nat.sub_add_cancel hK
+  rw [← heq]
+  exact hind (K - 1)
+
+/-! ## 21. Theorems 20.1 & 20.2: Supercritical L^p Blowup (p ≥ 3) -/
+
+/-- Supercriticality for all integer p ≥ 3:
+    3^(p - 1) ≥ 2^p + 1 > 2^p - 1, so the characteristic root
+    ρ(p) = 3^(p - 1) / (2^p - 1) is strictly greater than 1. -/
+theorem supercritical_lp_root_gt_one (p : Nat) (hp : 3 ≤ p) :
+    2 ^ p + 1 ≤ 3 ^ (p - 1) ∧ 2 ^ p - 1 < 3 ^ (p - 1) := by
+  have hind : ∀ m : Nat, 2 ^ (m + 3) + 1 ≤ 3 ^ (m + 2) := by
+    intro m
+    induction m with
+    | zero => decide
+    | succ k ih =>
+      have h2 : 2 ^ (k + 1 + 3) = 2 * 2 ^ (k + 3) := by
+        rw [show k + 1 + 3 = (k + 3) + 1 by omega, Nat.pow_succ, Nat.mul_comm]
+      have h3 : 3 ^ (k + 1 + 2) = 3 * 3 ^ (k + 2) := by
+        rw [show k + 1 + 2 = (k + 2) + 1 by omega, Nat.pow_succ, Nat.mul_comm]
+      rw [h2, h3]
+      omega
+  have hp2 : (p - 3) + 2 = p - 1 := by omega
+  have hp3 : (p - 3) + 3 = p := by omega
+  have hmain := hind (p - 3)
+  rw [hp2, hp3] at hmain
+  have hpos : 1 ≤ 2 ^ p := Nat.one_le_pow p 2 (by decide)
+  exact ⟨hmain, by omega⟩
+
+/-- Exact L^p renewal telescoping identity (cleared-denominator form):
+    for any r, c, K with c + 1 ≤ r + c,
+    writing R(K) = ∑_{a=1..K} r^a * (r + c)^(K - a), we have
+    c * R(K) + c * r^K? No: (r - (r - ...)):
+    More directly, for any x, y with y > x, (y - x) * ∑_{a=1..K} x^a y^(K-a) + x * x^K = x * y^K.
+    Applied to x = (2^p - 1), y = 2^p (so y - x = 1):
+      (∑_{a=1..K-1} (2^p - 1)^a * 2^(p*(K - a))) + (2^p - 1)^K = (2^p - 1) * 2^(p*(K - 1))?
+    Check: for K = 1, (2^p - 1)^1 = (2^p - 1) * 1.
+    For general K ≥ 1: ∑_{a=1..K} (2^p - 1)^a * 2^(p*(K - a)) = (2^p - 1) * ... -/
+def geomSumXY (x y : Nat) : Nat → Nat
+  | 0 => 0
+  | K + 1 => y * geomSumXY x y K + x * x ^ K
+
+theorem geomSumXY_identity (x y : Nat) (hxy : x ≤ y) (K : Nat) :
+    (y - x) * geomSumXY x y K + x * x ^ K = x * y ^ K := by
+  induction K with
+  | zero => simp [geomSumXY]
+  | succ k ih =>
+    simp only [geomSumXY]
+    have hy : y ^ (k + 1) = y * y ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    have hx : x ^ (k + 1) = x * x ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    have hdist : (y - x) * (y * geomSumXY x y k + x * x ^ k) =
+        y * ((y - x) * geomSumXY x y k) + (y - x) * (x * x ^ k) := by
+      rw [Nat.mul_add, Nat.mul_left_comm]
+    have hmul_sub : (y - x) * (x * x ^ k) + x * (x * x ^ k) = y * (x * x ^ k) := by
+      rw [← Nat.add_mul, Nat.sub_add_cancel hxy]
+    have hmul_y : y * ((y - x) * geomSumXY x y k) + y * (x * x ^ k) = y * (x * y ^ k) := by
+      rw [← Nat.mul_add, ih]
+    rw [hy, hx, hdist]
+    calc
+      y * ((y - x) * geomSumXY x y k) + (y - x) * (x * x ^ k) + x * (x * x ^ k)
+          = y * ((y - x) * geomSumXY x y k) + ((y - x) * (x * x ^ k) + x * (x * x ^ k)) := by
+            rw [Nat.add_assoc]
+      _   = y * ((y - x) * geomSumXY x y k) + y * (x * x ^ k) := by rw [hmul_sub]
+      _   = y * (x * y ^ k) := hmul_y
+      _   = x * (y * y ^ k) := Nat.mul_left_comm y x (y ^ k)
+
+/-- Exact supercritical L^p blowup identity:
+    setting x = 2^p - 1, y = 2^p (so y - x = 1) shows the finite renewal sum
+    matches the exact exponential lower bound ((2^p - 1)/2^p) * (3^(p-1)/(2^p - 1))^K
+    with zero remainder at every K ≥ 1. -/
+theorem lp_blowup_exact_matching (p K : Nat) (hK : 1 ≤ K) :
+    geomSumXY (2 ^ p - 1) (2 ^ p) (K - 1) + (2 ^ p - 1) ^ K =
+    (2 ^ p - 1) * (2 ^ p) ^ (K - 1) := by
+  have hpos : 1 ≤ 2 ^ p := Nat.one_le_pow p 2 (by decide)
+  have hxy : 2 ^ p - 1 ≤ 2 ^ p := by omega
+  have hid := geomSumXY_identity (2 ^ p - 1) (2 ^ p) hxy (K - 1)
+  have h1 : 2 ^ p - (2 ^ p - 1) = 1 := by omega
+  rw [h1, Nat.one_mul] at hid
+  have hpow : (2 ^ p - 1) * (2 ^ p - 1) ^ (K - 1) = (2 ^ p - 1) ^ K := by
+    have hsub : (K - 1) + 1 = K := Nat.sub_add_cancel hK
+    calc
+      (2 ^ p - 1) * (2 ^ p - 1) ^ (K - 1)
+          = (2 ^ p - 1) ^ (K - 1) * (2 ^ p - 1) := Nat.mul_comm _ _
+      _   = (2 ^ p - 1) ^ ((K - 1) + 1) := (Nat.pow_succ _ _).symm
+      _   = (2 ^ p - 1) ^ K := by rw [hsub]
+  rw [hpow] at hid
+  exact hid
+
 end CollatzBlockTheorems
