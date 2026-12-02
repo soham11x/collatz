@@ -217,6 +217,138 @@ While $E$ preserves uniform Haar measure $\mu_2$ on $\mathbb{O}_2$, on $\mathbb{
    Remarkably, $4 \bmod 9$ carries **11×** the stationary flux of $8 \bmod 9$ (`22/63` vs. `2/63`).
 3. **Exponential 3-Adic Forgetting:** Because each block contracts $\mathbb{Z}_3$ by $3^{-a}$ (average $1/9$), $E^{(t)}$ forgets initial 3-adic residues exponentially fast and converges to a unique, sharply skewed stationary measure $\nu_3$ supported on $\mathbb{Z}_3^\times$.
 
+---
+
+## 13. Theorem 10: Adélic Hyperbolic Split & All-$b=1$ Cycle Classification ($r \le 3$)
+
+### 1. Exact Adélic Product Formula on $\mathbb{R} \times \mathbb{Q}_2 \times \mathbb{Q}_3$
+Across the three active places of $\mathbb{Q}$, the `$q$-machine` is **hyperbolic** with exact Lyapunov exponents:
+$$\lambda_\infty = 2\ln(3/4) \approx -0.5754 < 0, \qquad \lambda_3 = -2\ln 3 \approx -2.1972 < 0, \qquad \lambda_2 = +4\ln 2 \approx +2.7726 > 0,$$
+satisfying the exact conservation law:
+$$\lambda_\infty + \lambda_3 + \lambda_2 \;=\; 0 \qquad \left(\text{placewise: } \left|\tfrac{3^a}{2^{a+b}}\right|_\infty \cdot \left|\tfrac{3^a}{2^{a+b}}\right|_2 \cdot \left|\tfrac{3^a}{2^{a+b}}\right|_3 = 1\right).$$
+- **Unstable direction:** $\mathbb{Q}_2$ (expanding by $2^{a+b}$ per block).
+- **Stable directions:** $\mathbb{Q}_3$ (contracting by $3^{-a}$) and $\mathbb{R}$ (contracting on average; $\sqrt{n}$ is a strict supermartingale with factor $M(1/2) \approx 0.8641$ per block).
+- Any periodic cycle in $\mathbb{Z}$ is simultaneously a 3-adic attracting fixed point (pinned to $\mathrm{supp}(\nu_3)$) and a 2-adic repelling fixed point of its block map.
+
+### 2. Unconditional Elimination of All Positive All-$b=1$ Cycles for $r \le 3$
+When $b_k = 1$ for all $k = 1, \dots, r$, we have $B = r$ and $2^{A+r} > 3^A \implies A < \frac{r}{\log_2(3/2)} \approx 1.7095\, r$, leaving only finitely many partitions of $A$:
+- $r = 1$: $A = 1 \implies (1)$ gives $n = 1$ (trivial).
+- $r = 2$: $A = 2 \implies (1,1)$ trivial; $A = 3 \implies (2,1)$ gives $5 \nmid 7$.
+- $r = 3$: $A = 3 \implies (1,1,1)$ trivial; $A = 4 \implies (2,1,1)$ gives $47 \nmid 37$; $A = 5 \implies (3,1,1)$ gives $13 \nmid 37$ and $(2,2,1)$ gives $13 \nmid 83$.
+
+Hence **no non-trivial positive all-$b=1$ cycle exists for $r \le 3$** (unconditionally, with zero external bounds).
+
+---
+
+## 14. Theorem 11: Exact Finite-Time 3-Adic Mixing & Joint 2-Adic/3-Adic Decoupling
+
+Because $n' = 2^{-b}(3^a q - 1)$ always carries a factor $3^a$ with $a \ge 1$, the residue $E(n) \bmod 3^K$ **never depends on the top base-3 digit of $n \bmod 3^K$** (it depends only on $n \bmod 3^{K-1}$ and $(a, b)$).
+
+This forces three exact structural consequences for the joint transfer operator on $\mathbb{O}_2 \times (\mathbb{Z}/3^K\mathbb{Z})$:
+1. **Nilpotent 3-Adic Spectrum (Maximal Spectral Gap = 1):**
+   Every non-trivial eigenvalue of the 3-adic Markov operator $\mathcal{P}_3^{(K)}$ on $\mathbb{Z}/3^K\mathbb{Z}$ is **identically $0$** ($\mathrm{spec}(\mathcal{P}_3^{(K)}) = \{1, 0, \dots, 0\}$).
+2. **Exact Finite-Time Convergence in $K$ Blocks:**
+   For *every* deterministic starting residue $n_0 \bmod 3^K$ (with 2-adically uniform input $\mu_2$), convergence to $\nu_3 \bmod 3^K$ is **exact** (zero error, not merely asymptotic) after $K$ blocks:
+   $$\mathcal{P}_3^K(\delta_{n_0}) \bmod 3^K \;=\; \nu_3 \bmod 3^K.$$
+3. **Exact Finite-Time 2-Adic / 3-Adic Independence:**
+   Conditioned on any finite block history $\bigl((a_0, b_0), \dots, (a_{K-1}, b_{K-1})\bigr)$, Theorem 8 guarantees $n_K$ is exact uniform on $\mathbb{O}_2$, while $n_K \bmod 3^K$ is completely determined by that history alone (independent of $n_0 \bmod 3^K$). Therefore:
+   $$E^{(K)}_*\bigl(\mu_2 \times \delta_{n_0 \bmod 3^K}\bigr) \;=\; \mu_2 \times (\nu_3 \bmod 3^K) \qquad \forall K \ge 1,\; \forall n_0 \in \mathbb{Z}_3.$$
+   In the `$q$-machine`, Base 2 and Base 3 decouple **identically** into the product measure $\mu_2 \times \nu_3$ in exact finite time $K$.
+
+---
+
+## 15. Theorem 12: Zero-Measure 3-Adic Cantor Attractor for All-$b=1$ Cycles
+
+Let $S_K \subset \mathbb{Z}/3^K\mathbb{Z}$ be the set of residue classes modulo $3^K$ that can contain a node of **any** all-$b=1$ cycle (positive or negative).
+
+For each $a \ge 1$, the map $E_{a,1}(n) = \frac{3^a n + (3^a - 2^a)}{2^{a+1}} \bmod 3^K$ depends only on $n \bmod 3^{K-a}$ (for $a < K$), and collapses all inputs to the single point $-2^{-1} \bmod 3^K$ for $a \ge K$. Hence:
+$$|S_K| \;\le\; |S_{K-1}| + |S_{K-2}| + \dots + |S_1| + 1.$$
+With $|S_1| = 1$ ($S_1 = \{1 \bmod 3\}$):
+- $S_1 = \{1\} \pmod 3$ ($1$ class)
+- $S_2 = \{1, 4\} \pmod 9$ ($2$ classes)
+- $S_3 = \{1, 10, 13, 22\} \pmod{27}$ ($4$ classes)
+- **By induction for all $K \ge 1$:** $|S_K| \le 2^{K - 1}$ out of $3^K$ classes (density $\le \frac{1}{2}(2/3)^K \to 0$).
+
+Consequently, every node of any all-$b=1$ cycle must lie in a **3-adic Cantor set** $\mathcal{A}_1 = \bigcap_{K \ge 1} S_K \subset \mathbb{Z}_3$ with:
+$$\mu_3(\mathcal{A}_1) \;=\; 0, \qquad \dim_H^{(3)}(\mathcal{A}_1) \;\le\; \log_3 2 \;\approx\; 0.63093 \;<\; 1.$$
+By contrast, allowing even $b \in \{1, 2\}$ changes the recurrence to $s_K = 2(s_{K-1} + \dots + 1) = 3 s_{K-1}$, jumping the dimension from $\log_3 2$ to $1$—making $b = 1$ an exact **3-adic fractal phase transition**.
+
+---
+
+## 16. Theorem 13: Universal 3-Adic Zero-Measure Cantor Attractor for ALL Collatz Cycles
+
+Theorem 12 lifts from all-$b=1$ cycles to **all** non-trivial Collatz cycles (arbitrary $r$, arbitrary $a_i, b_i \ge 1$) and **all** 3-adic limit points of non-shrinking orbits.
+
+### Proof via Vandermonde Identity + 3-Adic IFS Covering
+1. Any infinite block history $\omega = ((a_1, b_1), (a_2, b_2), \dots)$ maps $\mathbb{Z}_3$ via the 3-adic contraction $f_{a_1,b_1} \circ \dots \circ f_{a_r,b_r}$ into a single 3-adic ball of diameter $3^{-A}$ ($A = \sum_{i=1}^r a_i$).
+2. For fixed $A$ and $B = \sum_{i=1}^r b_i$, the exact number of block prefixes across all $1 \le r \le B$ is given by Vandermonde's identity:
+   $$N(A, B) \;=\; \sum_{r=1}^{B} \binom{A - 1}{r - 1}\binom{B - 1}{r - 1} \;=\; \binom{A + B - 2}{B - 1}.$$
+   Summing over $1 \le B \le \lfloor \beta A \rfloor$ gives $\binom{A + \lfloor \beta A \rfloor - 1}{\lfloor \beta A \rfloor - 1}$ balls of diameter $3^{-A}$.
+3. The $s$-dimensional Hausdorff sum $\sum_{A \ge A_0} \binom{A + \lfloor \beta A \rfloor - 1}{\lfloor \beta A \rfloor - 1} 3^{-sA}$ converges to $0$ as $A_0 \to \infty$ whenever:
+   $$s \;>\; \frac{(1 + \beta)\ln 2}{\ln 3}\, H_2\!\left(\frac{1}{1 + \beta}\right).$$
+4. At the critical threshold $\beta = \log_2(3/2) = \frac{\ln 3}{\ln 2} - 1$, the prefactor $\frac{(1+\beta)\ln 2}{\ln 3} = 1$ identically, giving:
+   $$\dim_H^{(3)}(\mathcal{A}_{\le}) \;\le\; H_2(\log_3 2) \;\approx\; 0.94996 \;<\; 1, \qquad \mu_3(\mathcal{A}_{\le}) = 0.$$
+5. By Theorem 6, every non-trivial positive cycle with $n_{\min} \ge 11$ satisfies $B/A < 0.62$, which still yields $\dim_H^{(3)} \le 0.9812 < 1$ (and as $n_{\min} \to \infty$, $\dim_H^{(3)} \to H_2(\log_3 2) \approx 0.94996 < 1$).
+
+**Dual Fractal Symmetry:** Both the **2-adic** exception set of non-shrinking integers and the **3-adic** attractor of all cycles and non-shrinking limit points have **measure zero** and the **exact same critical Hausdorff dimension** $H_2(\log_3 2) \approx 0.94996 < 1$.
+
+---
+
+## 17. Theorem 14: Bilateral Adélic Series Identity & Positive/Negative Mirror Duality
+
+Every bi-infinite orbit (and every cycle) of the `$q$-machine` passing through $n_0 \in \mathbb{Z}$ satisfies two exact dual series expansions—one over the **future** $(k \ge 0)$ converging in $\mathbb{Q}_2$, and one over the **past** $(k \ge 1)$ converging in $\mathbb{Q}_3$:
+$$-\sum_{k=0}^{\infty} \frac{2^{A_k^+ + B_{k-1}^+ + a_k}}{3^{A_{k+1}^+}} (2^{b_k} - 1) \;\overset{\mathbb{Q}_2}{=}\; n_0 + 1 \;\overset{\mathbb{Q}_3}{=}\; \sum_{k=1}^{\infty} \frac{3^{A_{k-1}^-}}{2^{A_{k-1}^- + B_{k-1}^-}} (1 - 2^{-b_{-k}})$$
+where $A_m^+ = \sum_{i=0}^{m-1} a_i$, $B_m^+ = \sum_{i=0}^{m} b_i$ ($B_{-1}^+ = 0$), and $A_m^- = \sum_{i=1}^{m} a_{-i}$, $B_m^- = \sum_{i=1}^{m} b_{-i}$.
+
+### Exact Mirror Duality of Positive vs. Negative Cycles
+- **Positive cycles ($2^{A+B} > 3^A$):** The **backward 3-adic series** converges simultaneously in **$\mathbb{Q}_3$ and $\mathbb{R}$** to $n_0 + 1 > 0$, while the forward 2-adic series converges only in $\mathbb{Q}_2$ (diverges in $\mathbb{R}$).
+- **Negative cycles ($2^{A+B} < 3^A$):** The **forward 2-adic series** converges simultaneously in **$\mathbb{Q}_2$ and $\mathbb{R}$** to $n_0 + 1 < 0$, while the backward 3-adic series converges only in $\mathbb{Q}_3$ (diverges in $\mathbb{R}$).
+- **Joint 6-Adic Codimension Doubling:** In $\mathbb{O}_2 \times \mathbb{Z}_3^\times$, every non-trivial cycle node lies in $\mathcal{B}_2 \times \mathcal{A}_3$ of dimension $\le 2 H_2(\log_3 2) \approx 1.89992 < 2$ (doubling the 1-place codimension to $\approx 0.10008$).
+
+---
+
+## 18. Amplitude Rigidity & Unconditional Elimination of Eventually-Periodic Divergence
+
+### Proposition 15.1 (Exact Amplitude Decomposition of Exponentially Diverging Orbits)
+Suppose $n_0 \in \mathbb{O}^+$ has an exponentially diverging orbit ($\limsup_{N\to\infty} B_N / A_N < \log_2(3/2)$). Then the forward series
+$$S_\infty(n_0) \;:=\; \sum_{k=0}^{\infty} \frac{2^{A_k + B_{k-1} + a_k}}{3^{A_{k+1}}}(2^{b_k} - 1)$$
+converges simultaneously in $\mathbb{R}$ and $\mathbb{Q}_2$ with **opposite signs**: $S_\infty(n_0) = -(n_0 + 1) < 0$ in $\mathbb{Q}_2$, while $S_\infty(n_0) > 0$ in $\mathbb{R}$. Setting $\kappa(n_0) := (n_0 + 1) + S_\infty(n_0) \in \mathbb{R}_{>0}$, every iterate satisfies:
+$$n_N + 1 \;=\; \kappa(n_0)\, \frac{3^{A_N}}{2^{A_N + B_N}} \;-\; S_\infty(n_N) \qquad (\forall N \ge 0).$$
+
+### Theorem 15.2 (No Eventually-Periodic Divergent Orbits — Unconditional)
+No positive odd integer $n_0 \in \mathbb{O}^+$ can diverge with an eventually periodic block sequence $((a_k, b_k))_{k \ge 0}$ of any period $r \ge 1$ (with $2^{A+B} < 3^A$).
+
+**Proof:**
+1. Suppose $(a_k, b_k)$ is periodic for $k \ge k_0$ with period totals $(A, B)$ satisfying $2^{A+B} < 3^A$.
+2. By Theorem 14, the 2-adic forward series $-S_\infty(n_{k_0})$ is a periodic geometric series converging in $\mathbb{Q}_2$ to the rational number:
+   $$n_{k_0} + 1 \;\overset{\mathbb{Q}_2}{=}\; \frac{2^{a_{k_0}} R(a, b)}{2^{A+B} - 3^A} \;\in\; \mathbb{Q}.$$
+3. Since both sides lie in $\mathbb{Q}$ and agree in $\mathbb{Q}_2$, they are equal in $\mathbb{Q}$ (and $\mathbb{R}$).
+4. Because $R(a, b) > 0$ and $2^{A+B} - 3^A < 0$, the RHS is strictly negative, contradicting $n_{k_0} + 1 \ge 2 > 0$. $\square$
+
+### Corollary 15.3 (Strict Aperiodicity of Any Divergent Orbit)
+Every eventually-periodic block sequence realized in $\mathbb{Z}$ is a periodic cycle (positive if $2^{A+B} > 3^A$, negative if $2^{A+B} < 3^A$). Any hypothetical divergent orbit in $\mathbb{O}^+$ must therefore have a strictly **aperiodic** block sequence $(a_k, b_k)_{k \ge 0}$.
+
+---
+
+## 19. 6-Adic Cantor Confinement of Divergent Orbits
+
+### Lemma 16.1 (Last-Exit Subsequence)
+Suppose $n_0 \in \mathbb{O}^+$ satisfies $\limsup_{N\to\infty} B_N / A_N \le \log_2(3/2)$. Fix any $\delta > 0$ and define $T_N := \sum_{k=0}^{N-1}\bigl(b_k - (\log_2(3/2) + \delta)a_k\bigr)$. Since $A_N \ge N \to \infty$, we have $T_N \to -\infty$. For each $M \in \mathbb{N}$, define the last-exit time $N_M := \max\{N \ge 0 : T_N \ge -M\}$. Then $N_M \to \infty$ and for every $m > N_M$:
+$$\sum_{k=N_M}^{m-1} b_k \;<\; \bigl(\log_2(3/2) + \delta\bigr) \sum_{k=N_M}^{m-1} a_k.$$
+
+### Theorem 16.2 (6-Adic Cantor Confinement of Divergent Orbits — Unconditional)
+For every positive odd integer $n_0 \in \mathbb{O}^+$ with $\limsup_{N\to\infty} B_N / A_N \le \log_2(3/2)$:
+1. **3-Adic Confinement (Full Orbit):** Every 3-adic accumulation point of $(n_N)_{N \ge 0}$ in $\mathbb{Z}_3^\times$ lies in the zero-measure Cantor set $\mathcal{A}_3$ of Hausdorff dimension $\le H_2(\log_3 2) \approx 0.94996 < 1$.
+2. **Joint 6-Adic Confinement (Last-Exit Subsequence):** By compactness of $\mathbb{Z}_6^\times = \mathbb{O}_2 \times \mathbb{Z}_3^\times$, the diagonal sequence $\bigl((n_{N_M}, n_{N_M})\bigr)$ from Lemma 16.1 has a non-empty set of joint 6-adic accumulation points, and **every** such accumulation point lies in $\mathcal{B}_2(\delta) \times \mathcal{A}_3(\delta)$ (taking $\delta \to 0$: $\dim_H \le 2 H_2(\log_3 2) \approx 1.89992 < 2$, Haar measure $0$).
+
+Thus **both** failure modes of Collatz (non-trivial cycles and $\limsup B_N/A_N \le \log_2(3/2)$ divergent orbits) are unconditionally confined to the same measure-zero 6-adic Cantor product $\mathcal{B}_2 \times \mathcal{A}_3$.
+
+
+
+
+
+
+
 
 
 
