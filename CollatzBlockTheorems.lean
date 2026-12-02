@@ -1326,4 +1326,162 @@ theorem dwell_inductive_closure (N_X N2 N6 C K F : Nat)
   have h4KF : 4 * K * F = 4 * (K * F) := Nat.mul_assoc 4 K F
   omega
 
+/-! ## 25. Theorems 25.1 & 25.2: s-Run Cocycle Collapse & Infinite Two-Run Cycle Families -/
+
+/-- Exact cleared-denominator geometric sum for a constant run of L identical blocks:
+    runSum u v w L = ∑_{k=0..L-1} u^k * v^(L - 1 - k) * w. -/
+def runSum (u v w : Nat) : Nat → Nat
+  | 0 => 0
+  | L + 1 => v * runSum u v w L + u ^ L * w
+
+/-- Dropping-run collapse (v ≤ u): (u - v) * runSum u v w L = w * (u^L - v^L). -/
+theorem run_collapse_drop (u v w : Nat) (hvu : v ≤ u) (L : Nat) :
+    (u - v) * runSum u v w L = w * (u ^ L - v ^ L) := by
+  induction L with
+  | zero => simp [runSum]
+  | succ k ih =>
+    simp only [runSum]
+    have hvu_pow : v ^ k ≤ u ^ k := Nat.pow_le_pow_left hvu k
+    have hvu_pow1 : v ^ (k + 1) ≤ u ^ (k + 1) := Nat.pow_le_pow_left hvu (k + 1)
+    have hu1 : u ^ (k + 1) = u * u ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    have hv1 : v ^ (k + 1) = v * v ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    calc
+      (u - v) * (v * runSum u v w k + u ^ k * w)
+          = v * ((u - v) * runSum u v w k) + (u - v) * (u ^ k * w) := by
+            rw [Nat.mul_add, Nat.mul_left_comm]
+      _   = v * (w * (u ^ k - v ^ k)) + (u - v) * (u ^ k * w) := by rw [ih]
+      _   = w * (v * (u ^ k - v ^ k) + (u - v) * u ^ k) := by
+            rw [Nat.mul_left_comm v w, Nat.mul_comm (u ^ k) w, ← Nat.mul_assoc (u - v) w,
+                Nat.mul_comm (u - v) w, Nat.mul_assoc w (u - v), ← Nat.mul_add]
+      _   = w * (u ^ (k + 1) - v ^ (k + 1)) := by
+            congr 1
+            have h1 : v * (u ^ k - v ^ k) + v * v ^ k = v * u ^ k := by
+              rw [← Nat.mul_add, Nat.sub_add_cancel hvu_pow]
+            have h2 : (u - v) * u ^ k + v * u ^ k = u * u ^ k := by
+              rw [← Nat.add_mul, Nat.sub_add_cancel hvu]
+            rw [hu1, hv1]
+            omega
+
+/-- Growing-run collapse (u ≤ v): (v - u) * runSum u v w L = w * (v^L - u^L). -/
+theorem run_collapse_grow (u v w : Nat) (huv : u ≤ v) (L : Nat) :
+    (v - u) * runSum u v w L = w * (v ^ L - u ^ L) := by
+  induction L with
+  | zero => simp [runSum]
+  | succ k ih =>
+    simp only [runSum]
+    have huv_pow : u ^ k ≤ v ^ k := Nat.pow_le_pow_left huv k
+    have huv_pow1 : u ^ (k + 1) ≤ v ^ (k + 1) := Nat.pow_le_pow_left huv (k + 1)
+    have hu1 : u ^ (k + 1) = u * u ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    have hv1 : v ^ (k + 1) = v * v ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+    calc
+      (v - u) * (v * runSum u v w k + u ^ k * w)
+          = v * ((v - u) * runSum u v w k) + (v - u) * (u ^ k * w) := by
+            rw [Nat.mul_add, Nat.mul_left_comm]
+      _   = v * (w * (v ^ k - u ^ k)) + (v - u) * (u ^ k * w) := by rw [ih]
+      _   = w * (v * (v ^ k - u ^ k) + (v - u) * u ^ k) := by
+            rw [Nat.mul_left_comm v w, Nat.mul_comm (u ^ k) w, ← Nat.mul_assoc (v - u) w,
+                Nat.mul_comm (v - u) w, Nat.mul_assoc w (v - u), ← Nat.mul_add]
+      _   = w * (v ^ (k + 1) - u ^ (k + 1)) := by
+            congr 1
+            have h1 : v * (v ^ k - u ^ k) + v * u ^ k = v * v ^ k := by
+              rw [← Nat.mul_add, Nat.sub_add_cancel huv_pow]
+            have h2 : (v - u) * u ^ k + u * u ^ k = v * u ^ k := by
+              rw [← Nat.add_mul, Nat.sub_add_cancel huv]
+            rw [hu1, hv1]
+            omega
+
+/-- Exact 2-Run Cocycle Collapse Identity in Int (Theorem 25.1 at s = 2 & Theorem 25.2(1)):
+    If D1 * S1 = w1 * (U1 - V1) and D2 * S2 = w2 * (U2 - V2), then
+      D1 * D2 * (V2 * S1 + U1 * S2)
+        = (w1 * D2) * (U1 * U2 - V1 * V2) + (w2 * D1 - w1 * D2) * U1 * (U2 - V2).
+    Hence any factor D | (U1 * U2 - V1 * V2) dividing (V2 * S1 + U1 * S2) must divide
+    Δ * U1 * (U2 - V2), where Δ = w2 * D1 - w1 * D2. -/
+theorem two_run_cocycle_collapse_int
+    (D1 D2 S1 S2 w1 w2 U1 V1 U2 V2 : Int)
+    (h1 : D1 * S1 = w1 * (U1 - V1))
+    (h2 : D2 * S2 = w2 * (U2 - V2)) :
+    D1 * D2 * (V2 * S1 + U1 * S2) =
+      (w1 * D2) * (U1 * U2 - V1 * V2) + (w2 * D1 - w1 * D2) * U1 * (U2 - V2) := by
+  have hL : D1 * D2 * (V2 * S1 + U1 * S2) =
+      D2 * V2 * (D1 * S1) + D1 * U1 * (D2 * S2) := by
+    calc
+      D1 * D2 * (V2 * S1 + U1 * S2)
+          = D1 * D2 * (V2 * S1) + D1 * D2 * (U1 * S2) := Int.mul_add _ _ _
+      _   = D2 * V2 * (D1 * S1) + D1 * U1 * (D2 * S2) := by
+            have t1 : D1 * D2 * (V2 * S1) = D2 * V2 * (D1 * S1) := by
+              calc
+                D1 * D2 * (V2 * S1) = D1 * (D2 * (V2 * S1)) := Int.mul_assoc _ _ _
+                _ = D1 * ((D2 * V2) * S1) := by rw [Int.mul_assoc D2 V2 S1]
+                _ = (D2 * V2) * (D1 * S1) := Int.mul_left_comm D1 (D2 * V2) S1
+            have t2 : D1 * D2 * (U1 * S2) = D1 * U1 * (D2 * S2) := by
+              calc
+                D1 * D2 * (U1 * S2) = D1 * (D2 * (U1 * S2)) := Int.mul_assoc _ _ _
+                _ = D1 * (U1 * (D2 * S2)) := by rw [Int.mul_left_comm D2 U1 S2]
+                _ = (D1 * U1) * (D2 * S2) := (Int.mul_assoc D1 U1 _).symm
+            rw [t1, t2]
+  rw [hL, h1, h2]
+  -- Pure polynomial identity in Int
+  have p1 : D2 * V2 * (w1 * (U1 - V1)) = (w1 * D2) * (U1 * V2 - V1 * V2) := by
+    calc
+      D2 * V2 * (w1 * (U1 - V1))
+          = (D2 * w1) * (V2 * (U1 - V1)) := by
+            rw [Int.mul_assoc, Int.mul_left_comm V2 w1 (U1 - V1), ← Int.mul_assoc D2 w1]
+      _   = (w1 * D2) * (U1 * V2 - V1 * V2) := by
+            rw [Int.mul_comm D2 w1, Int.mul_sub, Int.mul_comm V2 U1, Int.mul_comm V2 V1]
+  have p2 : D1 * U1 * (w2 * (U2 - V2)) = (w2 * D1) * U1 * (U2 - V2) := by
+    calc
+      D1 * U1 * (w2 * (U2 - V2))
+          = (D1 * w2) * (U1 * (U2 - V2)) := by
+            rw [Int.mul_assoc, Int.mul_left_comm U1 w2 (U2 - V2), ← Int.mul_assoc D1 w2]
+      _   = (w2 * D1) * U1 * (U2 - V2) := by
+            rw [Int.mul_comm D1 w2, ← Int.mul_assoc (w2 * D1) U1 (U2 - V2)]
+  rw [p1, p2]
+  have hsplit : U1 * U2 - V1 * V2 = (U1 * V2 - V1 * V2) + U1 * (U2 - V2) := by
+    rw [Int.mul_sub]
+    omega
+  rw [hsplit, Int.mul_add, Int.sub_mul, Int.sub_mul]
+  have hassoc1 : w1 * D2 * (U1 * (U2 - V2)) = w1 * D2 * U1 * (U2 - V2) :=
+    (Int.mul_assoc (w1 * D2) U1 (U2 - V2)).symm
+  rw [hassoc1]
+  omega
+
+/-- Exact Δ(1, 1; 2, 1) = 6 (no prime factors ≥ 5). -/
+theorem delta_11_21_eq_six :
+    2 ^ 1 * (2 ^ 1 - 1) * (3 ^ 2 - 2 ^ (2 + 1)) +
+    2 ^ 2 * (2 ^ 1 - 1) * (2 ^ (1 + 1) - 3 ^ 1) = 6 := by
+  decide
+
+/-- Unconditional elimination of all two-run (1, 1)^L1 (2, 1)^1 cycles (L1 ≥ 1):
+    D = 8 * 4^L1 - 9 * 3^L1 is strictly greater than 4^L1 - 3^L1 > 0,
+    so D can never divide 4^L1 - 3^L1. -/
+theorem two_run_11_21_L2_eq_1_impossible (L1 : Nat) (hL1 : 1 ≤ L1) :
+    4 ^ L1 - 3 ^ L1 < 8 * 4 ^ L1 - 9 * 3 ^ L1 ∧ 0 < 4 ^ L1 - 3 ^ L1 := by
+  have h34 : 3 ^ L1 < 4 ^ L1 := by
+    have hind : ∀ m : Nat, 3 ^ (m + 1) < 4 ^ (m + 1) := by
+      intro m
+      induction m with
+      | zero => decide
+      | succ k ih =>
+        have h3 : 3 ^ (k + 2) = 3 * 3 ^ (k + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+        have h4 : 4 ^ (k + 2) = 4 * 4 ^ (k + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+        omega
+    have heq : (L1 - 1) + 1 = L1 := Nat.sub_add_cancel hL1
+    rw [← heq]
+    exact hind (L1 - 1)
+  have h78 : 8 * 3 ^ L1 < 7 * 4 ^ L1 := by
+    have hind : ∀ m : Nat, 8 * 3 ^ (m + 1) < 7 * 4 ^ (m + 1) := by
+      intro m
+      induction m with
+      | zero => decide
+      | succ k ih =>
+        have h3 : 8 * 3 ^ (k + 2) = 3 * (8 * 3 ^ (k + 1)) := by
+          rw [Nat.pow_succ, Nat.mul_comm (3 ^ (k + 1)) 3, Nat.mul_left_comm]
+        have h4 : 7 * 4 ^ (k + 2) = 4 * (7 * 4 ^ (k + 1)) := by
+          rw [Nat.pow_succ, Nat.mul_comm (4 ^ (k + 1)) 4, Nat.mul_left_comm]
+        omega
+    have heq : (L1 - 1) + 1 = L1 := Nat.sub_add_cancel hL1
+    rw [← heq]
+    exact hind (L1 - 1)
+  omega
+
 end CollatzBlockTheorems
