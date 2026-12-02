@@ -1133,4 +1133,197 @@ theorem lp_blowup_exact_matching (p K : Nat) (hK : 1 ≤ K) :
   rw [hpow] at hid
   exact hid
 
+/-! ## 22. Theorem 21.1: Universal Primitive-Cycle Realization & Coprimality to 6 -/
+
+/-- For any A ≥ 1, B ≥ 1 with 3^A < 2^(A + B), the denominator D = 2^(A + B) - 3^A
+    is coprime to both 2 and 3 (D % 2 = 1 and D % 3 ≠ 0). -/
+theorem gcd_D_coprime_to_two_and_three (A B : Nat) (hA : 1 ≤ A) (hB : 1 ≤ B)
+    (hpos : 3 ^ A < 2 ^ (A + B)) :
+    (2 ^ (A + B) - 3 ^ A) % 2 = 1 ∧ (2 ^ (A + B) - 3 ^ A) % 3 ≠ 0 := by
+  have h2_even : 2 ^ (A + B) % 2 = 0 := by
+    have hsub : (A + B - 1) + 1 = A + B := by omega
+    rw [← hsub, Nat.pow_succ, Nat.mul_mod]
+    simp
+  have h3_odd : 3 ^ A % 2 = 1 := three_pow_odd A
+  have h3_div : 3 ^ A % 3 = 0 := by
+    have hsub : (A - 1) + 1 = A := Nat.sub_add_cancel hA
+    rw [← hsub, Nat.pow_succ, Nat.mul_mod]
+    simp
+  have h2_ne3 : 2 ^ (A + B) % 3 ≠ 0 := two_pow_mod_three_ne_zero (A + B)
+  exact ⟨by omega, by omega⟩
+
+/-- Universal Primitive-Cycle Realization scaling identity:
+    if g ∣ D and g ∣ R0 with d = D / g and q0 = R0 / g, then D * q0 = R0 * d. -/
+theorem generalized_cycle_scaling (D R0 g : Nat) (hD : g ∣ D) (hR : g ∣ R0) :
+    D * (R0 / g) = R0 * (D / g) := by
+  rcases hD with ⟨d, rfl⟩
+  rcases hR with ⟨q0, rfl⟩
+  cases g with
+  | zero => simp
+  | succ k =>
+    have hd : (k + 1) * d / (k + 1) = d := Nat.mul_div_cancel_left d (Nat.succ_pos k)
+    have hq : (k + 1) * q0 / (k + 1) = q0 := Nat.mul_div_cancel_left q0 (Nat.succ_pos k)
+    rw [hd, hq]
+    exact Nat.mul_right_comm (k + 1) d q0
+
+/-! ## 23. Theorem 22.1: Deterministic Terras Parity-Vector Bijection (Mod 2^V Injectivity) -/
+
+/-- Standard Terras (shortcut Collatz) map: m / 2 if even, (3m + 1) / 2 if odd. -/
+def terras (m : Nat) : Nat :=
+  if m % 2 = 0 then m / 2 else (3 * m + 1) / 2
+
+/-- k-th iterate of the Terras map. -/
+def terrasIter : Nat → Nat → Nat
+  | 0, m => m
+  | k + 1, m => terrasIter k (terras m)
+
+/-- Terras parity sequence of length V starting from m. -/
+def terrasParity : Nat → Nat → List Nat
+  | 0, _ => []
+  | V + 1, m => (m % 2) :: terrasParity V (terras m)
+
+/-- Helper: 2^(V+1) is coprime to 3. -/
+private theorem coprime_pow2_three (k : Nat) : Nat.Coprime (2 ^ k) 3 := by
+  induction k with
+  | zero => decide
+  | succ p ih =>
+    rw [Nat.pow_succ]
+    exact Nat.Coprime.mul_left ih (by decide)
+
+/-- Single-step backward reconstruction mod 2^(V+1) from parity and terras(m) mod 2^V:
+    if m1 % 2 = m2 % 2 and (terras m1) % 2^V = (terras m2) % 2^V,
+    then m1 % 2^(V + 1) = m2 % 2^(V + 1). -/
+theorem terras_step_injective_mod_pow2 (V m1 m2 : Nat)
+    (hpar : m1 % 2 = m2 % 2)
+    (hnext : terras m1 % 2 ^ V = terras m2 % 2 ^ V) :
+    m1 % 2 ^ (V + 1) = m2 % 2 ^ (V + 1) := by
+  have hpow : 2 ^ (V + 1) = 2 * 2 ^ V := by rw [Nat.pow_succ, Nat.mul_comm]
+  by_cases heven : m1 % 2 = 0
+  · -- Both m1 and m2 are even
+    have heven2 : m2 % 2 = 0 := by omega
+    simp only [terras, heven, heven2, ↓reduceIte] at hnext
+    have hm1 : m1 = 2 * (m1 / 2) := by omega
+    have hm2 : m2 = 2 * (m2 / 2) := by omega
+    rw [hm1, hm2, hpow, Nat.mul_mod_mul_left, Nat.mul_mod_mul_left, hnext]
+  · -- Both m1 and m2 are odd
+    have hodd1 : m1 % 2 = 1 := by omega
+    have hodd2 : m2 % 2 = 1 := by omega
+    simp only [terras, hodd1, hodd2] at hnext
+    simp at hnext
+    -- Since (3*m_i + 1) is even, ((3*m_i + 1)/2) % 2^V equality implies
+    -- (3*m_1 + 1) % 2^(V+1) = (3*m_2 + 1) % 2^(V+1).
+    have h3m1_even : (3 * m1 + 1) % 2 = 0 := by omega
+    have h3m2_even : (3 * m2 + 1) % 2 = 0 := by omega
+    have h3eq : (3 * m1 + 1) % 2 ^ (V + 1) = (3 * m2 + 1) % 2 ^ (V + 1) := by
+      have he1 : 3 * m1 + 1 = 2 * ((3 * m1 + 1) / 2) := by omega
+      have he2 : 3 * m2 + 1 = 2 * ((3 * m2 + 1) / 2) := by omega
+      rw [he1, he2, hpow, Nat.mul_mod_mul_left, Nat.mul_mod_mul_left, hnext]
+    -- WLOG a ≤ b
+    have haux : ∀ a b : Nat, a ≤ b →
+        (3 * a + 1) % 2 ^ (V + 1) = (3 * b + 1) % 2 ^ (V + 1) →
+        a % 2 ^ (V + 1) = b % 2 ^ (V + 1) := by
+      intro a b hab h3ab
+      have hdvd3 : 2 ^ (V + 1) ∣ 3 * (b - a) := by
+        have hda := Nat.div_add_mod (3 * a + 1) (2 ^ (V + 1))
+        have hdb := Nat.div_add_mod (3 * b + 1) (2 ^ (V + 1))
+        rw [Nat.mul_comm (2 ^ (V + 1))] at hda hdb
+        have hle_div : (3 * a + 1) / 2 ^ (V + 1) ≤ (3 * b + 1) / 2 ^ (V + 1) :=
+          Nat.div_le_div_right (by omega)
+        have hmul_sub :
+            ((3 * b + 1) / 2 ^ (V + 1) - (3 * a + 1) / 2 ^ (V + 1)) * 2 ^ (V + 1) =
+            3 * (b - a) := by
+          rw [Nat.sub_mul]
+          omega
+        refine ⟨(3 * b + 1) / 2 ^ (V + 1) - (3 * a + 1) / 2 ^ (V + 1), ?_⟩
+        rw [← hmul_sub, Nat.mul_comm]
+      have hcop : Nat.Coprime (2 ^ (V + 1)) 3 := coprime_pow2_three (V + 1)
+      have hdvd : 2 ^ (V + 1) ∣ (b - a) := hcop.dvd_of_dvd_mul_left hdvd3
+      rcases hdvd with ⟨q, hq⟩
+      have hb_eq : b = a + q * 2 ^ (V + 1) := by
+        rw [Nat.mul_comm q]
+        omega
+      rw [hb_eq, Nat.add_mul_mod_self_right]
+    rcases Nat.le_total m1 m2 with hle | hle
+    · exact haux m1 m2 hle h3eq
+    · exact (haux m2 m1 hle h3eq.symm).symm
+
+/-- Exact Terras Parity-Vector Injectivity (core of Theorem 22.1, 23.2, and 24.1):
+    any two positive integers sharing the same length-V Terras parity sequence
+    must be congruent modulo 2^V. -/
+theorem terras_parity_injective :
+    ∀ (V m1 m2 : Nat),
+      terrasParity V m1 = terrasParity V m2 →
+      m1 % 2 ^ V = m2 % 2 ^ V := by
+  intro V
+  induction V with
+  | zero =>
+    intro m1 m2 _
+    simp [Nat.mod_one]
+  | succ k ih =>
+    intro m1 m2 heq
+    simp only [terrasParity, List.cons.injEq] at heq
+    have hnext : terras m1 % 2 ^ k = terras m2 % 2 ^ k := ih (terras m1) (terras m2) heq.2
+    exact terras_step_injective_mod_pow2 k m1 m2 heq.1 hnext
+
+/-- Complexity–Height Duality Corollary (Theorem 22.1):
+    if m1, m2 < 2^V and they share the same length-V Terras parity sequence, then m1 = m2. -/
+theorem terras_parity_unique_below_pow2 (V m1 m2 : Nat)
+    (hm1 : m1 < 2 ^ V) (hm2 : m2 < 2 ^ V)
+    (heq : terrasParity V m1 = terrasParity V m2) :
+    m1 = m2 := by
+  have hmod := terras_parity_injective V m1 m2 heq
+  rwa [Nat.mod_eq_of_lt hm1, Nat.mod_eq_of_lt hm2] at hmod
+
+/-! ## 24. Theorem 24.1: Universal Dwell-Count E3 Contraction & Inductive Closure -/
+
+/-- Exact E3 contraction step: if 9 * 3^A ≤ 2^V and 2 * R_prod ≤ 3 * D_prod
+    (cleared-denominator form of (1 + 1/(3V))^V < 3/2) with m_t < X,
+    then 6 * (m_t * 3^A * R_prod) < X * (2^V * D_prod) (i.e. m_{t+V} < X / 6). -/
+theorem dwell_e3_contraction_step
+    (X m_t A V R_prod D_prod : Nat)
+    (hm : m_t < X) (hD : 0 < D_prod)
+    (hpow : 9 * 3 ^ A ≤ 2 ^ V)
+    (hprod : 2 * R_prod ≤ 3 * D_prod) :
+    6 * (m_t * 3 ^ A * R_prod) < X * (2 ^ V * D_prod) := by
+  have hpos_3A : 0 < 3 ^ A := Nat.one_le_pow A 3 (by decide)
+  have h1 : 6 * (3 ^ A * R_prod) ≤ 2 ^ V * D_prod := by
+    calc
+      6 * (3 ^ A * R_prod)
+          = (3 * 2) * (3 ^ A * R_prod) := by rw [show (6 : Nat) = 3 * 2 by decide]
+      _   = 3 * (2 * (3 ^ A * R_prod)) := Nat.mul_assoc 3 2 _
+      _   = 3 * (3 ^ A * (2 * R_prod)) := by rw [Nat.mul_left_comm 2 (3 ^ A) R_prod]
+      _   = (3 * 3 ^ A) * (2 * R_prod) := (Nat.mul_assoc 3 (3 ^ A) _).symm
+      _   ≤ (3 * 3 ^ A) * (3 * D_prod) := Nat.mul_le_mul_left _ hprod
+      _   = 3 * (3 ^ A * (3 * D_prod)) := Nat.mul_assoc 3 (3 ^ A) _
+      _   = 3 * (3 * (3 ^ A * D_prod)) := by rw [Nat.mul_left_comm (3 ^ A) 3 D_prod]
+      _   = (3 * 3) * (3 ^ A * D_prod) := (Nat.mul_assoc 3 3 _).symm
+      _   = (9 * 3 ^ A) * D_prod := by
+            rw [show (3 * 3 : Nat) = 9 by decide, ← Nat.mul_assoc]
+      _   ≤ 2 ^ V * D_prod := Nat.mul_le_mul_right D_prod hpow
+  have hpos_rhs : 0 < 2 ^ V * D_prod := Nat.mul_pos (Nat.one_le_pow V 2 (by decide)) hD
+  calc
+    6 * (m_t * 3 ^ A * R_prod)
+        = m_t * (6 * (3 ^ A * R_prod)) := by
+          rw [Nat.mul_assoc m_t (3 ^ A) R_prod, Nat.mul_left_comm 6 m_t]
+    _   ≤ m_t * (2 ^ V * D_prod) := Nat.mul_le_mul_left m_t h1
+    _   < X * (2 ^ V * D_prod) := Nat.mul_lt_mul_of_pos_right hm hpos_rhs
+
+/-- Base verification of 2 * (3*V + 1)^V < 3 * (3*V)^V at V = 4 (X = 16). -/
+theorem dwell_e3_product_V4 : 2 * (3 * 4 + 1) ^ 4 < 3 * (3 * 4) ^ 4 := by
+  decide
+
+/-- Strong-induction closure for Theorem 24.1:
+    if N(X) ≤ N2 + N6 + C * F, 5 * (N2 + N6) ≤ 4 * K * F (from 2^(-α) + 6^(-α) ≤ 0.80),
+    and 5 * C ≤ K, then N(X) ≤ K * F. -/
+theorem dwell_inductive_closure (N_X N2 N6 C K F : Nat)
+    (hrec : N_X ≤ N2 + N6 + C * F)
+    (hsub : 5 * (N2 + N6) ≤ 4 * K * F)
+    (hK : 5 * C ≤ K) :
+    N_X ≤ K * F := by
+  have hCF : 5 * (C * F) ≤ K * F := by
+    rw [← Nat.mul_assoc]
+    exact Nat.mul_le_mul_right F hK
+  have h4KF : 4 * K * F = 4 * (K * F) := Nat.mul_assoc 4 K F
+  omega
+
 end CollatzBlockTheorems

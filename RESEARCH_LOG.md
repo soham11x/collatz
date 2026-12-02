@@ -417,6 +417,120 @@ has exact characteristic root $\rho(p) = \frac{3^{p-1}}{2^p - 1} > 1$, proving u
 $$M_p(K) \;\ge\; c_p \left(\frac{3^{p-1}}{2^p - 1}\right)^K \qquad (\forall\, p > 2,\; \forall\, K \ge 1).$$
 As $p \to \infty$, $\rho(p)^{1/p} \to \frac{3}{2}$, recovering the exact $L^\infty$ singularity at $-1/2 \in \mathbb{Z}_3^\times$.
 
+---
+
+## 24. Theorem 21: Universal Primitive-Cycle Realization & The $\mathbb{Q}_2 \times \mathbb{Q}_3$ No-Go Obstruction
+
+Consider the generalized `$q$-machine` $E_d$ for $3n + d$ on $\mathbb{O}^+$ with any odd $d > 0$, $3 \nmid d$:
+$$2^{a_{k+1} + b_k}\, q_{k+1} \;=\; 3^{a_k}\, q_k \;+\; d\,(2^{b_k} - 1), \qquad n_k = 2^{a_k} q_k - d.$$
+
+### Theorem 21.1 (Universal Primitive-Cycle Realization — Unconditional)
+For **every** finite block pattern $\sigma = \bigl((a_0, b_0), \dots, (a_{r-1}, b_{r-1})\bigr)$ satisfying $2^{A+B} > 3^A$, set:
+$$D := 2^{A+B} - 3^A > 0, \qquad g := \gcd(D, R_0(\sigma)), \qquad d_\sigma := \frac{D}{g} \in \mathbb{O}^+.$$
+Then $\gcd(d_\sigma, 6) = 1$, and $q_0 := R_0(\sigma) / g$, $n_0 := 2^{a_0} q_0 - d_\sigma$ generates an **exact, strictly positive, primitive odd cycle** $(n_0, \dots, n_{r-1}) \subset \mathbb{O}^+$ of $E_{d_\sigma}$ with $\gcd(n_k, d_\sigma) = 1$ that realizes the **exact** block signature $\sigma$.
+
+**Proof:**
+1. Since $\gcd(D, 6) = 1$, $d_\sigma = D/g$ is coprime to $6$ (a unit in both $\mathbb{Z}_2^\times$ and $\mathbb{Z}_3^\times$).
+2. Every cyclic rotation $R_k(\sigma)$ is odd (its $j=0$ term $3^{A-a_k}(2^{b_k}-1)$ is odd; all $j \ge 1$ terms carry $2^{a_{k+1}+b_k} \ge 4$), so $q_k = R_k / g$ is odd and $\nu_2(n_k + d_\sigma) = \nu_2(2^{a_k} q_k) = a_k$.
+3. Since $n_k^{\text{rat}} = N_k / D > 0$ for the rational $3n+1$ cycle and $2^{a_k} R_k = N_k + D$ with $\gcd(2, D) = 1$, we have $\gcd(N_k, D) = \gcd(R_k, D) = g$, so $n_k = N_k / g \in \mathbb{O}^+$ satisfies $n_k > 0$ and $\gcd(n_k, d_\sigma) = 1$.
+4. Direct substitution gives $3^{a_k} q_k - d_\sigma = 2^{b_k} n_{k+1}$ with $n_{k+1}$ odd, so $\nu_2(3^{a_k} q_k - d_\sigma) = b_k$ and $E_{d_\sigma}(n_k) = n_{k+1}$ closes identically. $\square$
+
+### Corollary 21.2 (Exact Provable No-Go Obstruction for $\mathbb{Q}_2 \times \mathbb{Q}_3$ Proofs)
+Because $d_\sigma$ is a unit in $\mathbb{Z}_2^\times \cap \mathbb{Z}_3^\times$, **every** property of the `$q$-machine` invariant across odd $d > 0$ with $3 \nmid d$—including 2-adic Haar measure preservation & i.i.d. block law (Theorem 8), 3-adic contraction, nilpotent spectrum, stationary measure $\nu_3$, $L^p$-MGF duality (Theorems 9, 11, 19, 20), 6-adic Cantor confinement $\mathcal{B}_2 \times \mathcal{A}_3$ (Theorems 12, 13, 17.2), positivity ($n_k > 0$), primitivity ($\gcd(n_k, d) = 1$), and 3-adic pinning ($3^{a_k} \mid (2^{b_k} n_{k+1} + d)$)—is **simultaneously satisfied** by the real primitive positive cycle of $E_{d_\sigma}$ for **every** signature $\sigma$!
+
+Consequently, **no argument living purely inside $(\mathbb{Q}_2, \mathbb{Q}_3, \text{positivity}, \text{Cantor dimension})$ can ever rule out a single non-trivial cycle signature $\sigma$ for $3n + 1$.** Any valid proof of Collatz cycle-freeness **must** break $d$-invariance by either:
+1. **Quantitative Archimedean scale at $d = 1$** (bounding $D = 2^{A+B} - 3^A$ against $N_{\min}(\sigma)$, since $E_{d_\sigma}$ inflates the cycle scale by $d_\sigma$), or
+2. **Primes $p \ge 5$ dividing $D = 2^{A+B} - 3^A$** (proving $\exists\, p \ge 5$ with $\nu_p(D) > \nu_p(R_0(\sigma))$, which is invisible in $\mathbb{Q}_2 \times \mathbb{Q}_3$).
+
+*(Contrast with Divergence: as $n_k \to +\infty$, $d / n_k \to 0$, so non-divergence is $d$-independent across all odd $d$ and does NOT suffer from Theorem 21.1's cycle-realization obstruction.)*
+
+---
+
+## 25. Gate B Breakthrough: Deterministic Symbolic-Complexity Barrier Against Aperiodic Divergence
+
+Using **zero** measure theory—only the **finite binary length** of a single deterministic integer $m_0 \in \mathbb{Z}^+$—we lift Theorem 15.2 from periodic sequences to a universal factor-complexity barrier for **all** divergent orbits.
+
+Let $m_0, m_1, m_2, \dots \to +\infty$ be any divergent Terras orbit ($T(m) = m/2$ if even, $(3m+1)/2$ if odd), with parity sequence $\mathbf{x} = (x_0, x_1, \dots) \in \{0, 1\}^{\mathbb{N}}$, factor complexity $p_{\mathbf{x}}(V) := \#\{\text{distinct length-}V\text{ contiguous factors of }\mathbf{x}\}$, upper `1`-density $\bar{\rho} := \limsup_{t\to\infty} \frac{1}{t}\sum_{i=0}^{t-1} x_i$, and bit-length envelope $L(T) := \max_{0 \le t < T} \lfloor \log_2 m_t \rfloor + 1$.
+
+### Theorem 22.1 (Exact Complexity–Height Duality for Single Divergent Orbits — Unconditional)
+For every divergent orbit $m_0 \in \mathbb{Z}^+$ and every $T \ge 1$:
+$$p_{\mathbf{x}}\bigl(L(T)\bigr) \;\ge\; T.$$
+
+**Proof:** Since $1 \le m_t < 2^{L(T)}$ for all $0 \le t < T$, and the Terras parity-vector map $m \bmod 2^V \mapsto (x_0, \dots, x_{V-1}) \in \{0, 1\}^V$ is a bijection, any two times $0 \le t_1 < t_2 < T$ sharing the same length-$L(T)$ factor satisfy $2^{L(T)} \mid (m_{t_2} - m_{t_1})$, forcing $m_{t_1} = m_{t_2}$ and contradicting divergence. Thus all $T$ factors starting at $0 \le t < T$ are pairwise distinct. $\square$
+
+### Corollary 22.2 (Unconditional Elimination of Sturmian & Low-Complexity Aperiodic Divergence)
+For every divergent orbit, $m_t \to +\infty$ forces $\liminf_{t\to\infty} A_t / t \ge \log_3 2$ and $L(T) \le (\bar{\rho}\log_2 3 - 1 + o(1))\, T$. Combining with Theorem 22.1 gives:
+$$\limsup_{V \to \infty} \frac{p_{\mathbf{x}}(V)}{V} \;\ge\; \frac{1}{\bar{\rho}\log_2 3 - 1} \;\ge\; \frac{1}{\log_2(3/2)} \;\approx\; 1.70951.$$
+In particular, **no divergent orbit in $\mathbb{Z}^+$ can have a Sturmian parity sequence** ($p_{\mathbf{x}}(V) = V + 1$) or **any** aperiodic parity sequence with $\limsup p_{\mathbf{x}}(V) / V < \frac{1}{\log_2(3/2)} \approx 1.70951$.
+
+### Corollary 22.3 (Complete Elimination of ALL Linear-Complexity Subexponential Divergence)
+If a divergent orbit grows **subexponentially** ($\lim_{T\to\infty} \frac{\log_2 m_T}{T} = 0$, equivalently $\bar{\rho} = \log_3 2$), then $L(T) = o(T)$, so Theorem 22.1 forces:
+$$\limsup_{V \to \infty} \frac{p_{\mathbf{x}}(V)}{V} \;=\; +\infty.$$
+Hence **no** $k$-automatic sequence and **no** linear-complexity ($p(V) = O(V)$) morphic or substitution sequence can ever realize a subexponentially diverging Collatz orbit.
+
+### Corollary 22.4 (Density Gap for Linear-Complexity Exponential Divergence)
+Even for exponential divergence, any linear-complexity parity sequence $p_{\mathbf{x}}(V) \le C \cdot V$ is forced strictly away from the critical density $\log_3 2$:
+$$\bar{\rho} \;\ge\; \log_3 2 + \frac{\log_3 2}{C}.$$
+*(Note: every statement in §25 holds identically for $3n + d$ across all odd $d \ne 0$, confirming the $d$-independence of the divergence bridge.)*
+
+---
+
+## 26. Single-Orbit Realization of the Cantor Exponent: Positive Entropy & Superlinear Lower-Envelope Escape
+
+### Theorem 23.1 (Positive Topological Entropy of Polynomial-Growth Divergence — Unconditional)
+If any divergent Collatz orbit satisfies $m_t = O(t^d)$ for some $d \ge 1$, then $L(T) \le d \log_2 T + O(1)$, and Theorem 22.1 ($p_{\mathbf{x}}(L(T)) \ge T$) immediately forces **strictly positive topological entropy**:
+$$h_{\mathrm{top}}(\mathbf{x}) \;:=\; \lim_{V \to \infty} \frac{\log_2 p_{\mathbf{x}}(V)}{V} \;\ge\; \frac{1}{d} \;>\; 0.$$
+
+### Theorem 23.2 (Unconditional Superlinear Escape of the Lower Envelope of Any Single Divergent Orbit)
+For **any** divergent Terras orbit $m_0, m_1, \dots \to +\infty$ in $\mathbb{Z}^+$ (zero extra hypotheses), let $t_1 < t_2 < t_3 < \dots$ be its strictly increasing sequence of **future-minimum times** ($m_s > m_{t_j}$ for all $s > t_j$), and let $N_{\mathrm{fm}}(X) := \#\{j \ge 1 : m_{t_j} \le X\}$. Then:
+$$N_{\mathrm{fm}}(X) \;\ll\; \frac{X^{H_2(\log_3 2)}}{\sqrt{\log X}} \;\approx\; \frac{X^{0.94996}}{\sqrt{\log X}},$$
+and equivalently, the $j$-th lower-envelope value must escape **strictly superlinearly**:
+$$m_{t_j} \;\gg\; j^{\frac{1}{H_2(\log_3 2)}} (\log j)^{\frac{1}{2 H_2(\log_3 2)}} \;\approx\; j^{1.05268} (\log j)^{0.526}.$$
+
+**Proof:**
+1. Consider all future-minimum values $m_{t_j}$ in the dyadic shell $[X/2, X)$ and set $V := \lceil \log_2 X \rceil$ (for $X \ge 4$).
+2. Since $t_j$ is a future-minimum time, $m_{t_j + i} \ge m_{t_j}$ for all $i \ge 0$, and $m_{t_j + V} > m_{t_j}$. By the exact log-identity:
+   $$0 \;<\; \ln\frac{m_{t_j + V}}{m_{t_j}} \;=\; A_V(m_{t_j})\ln 3 - V\ln 2 + \sum_{i=0}^{V-1} \ln\!\left(1 + \frac{1}{3 m_{t_j + i}}\right) \;<\; A_V(m_{t_j})\ln 3 - V\ln 2 + \frac{2V}{3X}.$$
+   Since $\frac{2V}{3X} < \ln 3$ for all $X \ge 4$ and $A_V(m_{t_j}) \in \mathbb{Z}$, this forces $A_V(m_{t_j}) \ge \lceil V \log_3 2 \rceil - 1$.
+3. Because $[X/2, X)$ has length $X/2 < 2^V$, all $m_{t_j} \in [X/2, X)$ are distinct modulo $2^V$, and by the Terras parity-vector bijection they map to **distinct** binary vectors in $\{0, 1\}^V$ with at least $\lceil V \log_3 2 \rceil - 1$ ones.
+4. Since $\log_3 2 > \frac{1}{2}$, the binomial tail bound gives:
+   $$\#\bigl\{j : m_{t_j} \in [X/2, X)\bigr\} \;\le\; \sum_{k = \lceil V\log_3 2 \rceil - 1}^{V} \binom{V}{k} \;\ll\; \frac{2^{H_2(\log_3 2) V}}{\sqrt{V}} \;\asymp\; \frac{X^{H_2(\log_3 2)}}{\sqrt{\log X}}.$$
+5. Summing over dyadic shells $[X/2^k, X/2^{k-1})$ yields $N_{\mathrm{fm}}(X) \ll X^{H_2(\log_3 2)} / \sqrt{\log X}$, and inverting gives $m_{t_j} \gg j^{1/H_2(\log_3 2)} (\log j)^{1/(2 H_2(\log_3 2))}$. $\square$
+
+**Significance:** This transfers the ensemble Cantor exponent $H_2(\log_3 2) \approx 0.94996$ onto the **lower envelope of a single deterministic integer orbit**, proving unconditionally that no single divergent orbit can climb densely through $\mathbb{Z}^+$ (its future-minimum values have density $0$ and must jump superlinearly as $\gg j^{1.05268}$).
+
+---
+
+## 27. Monumental Single-Orbit Theorem: Universal Dwell-Count Bound & Superlinear Escape of ALL Divergent Orbits
+
+We now upgrade Theorem 23.2 from the lower envelope to the **entire set of visited integers** of **any** single divergent orbit—with an **absolute universal constant** independent of $m_0$.
+
+### Theorem 24.1 (Universal Dwell-Count Bound for Every Divergent Orbit — Unconditional)
+Let $m_0, m_1, m_2, \dots \to +\infty$ be **any** divergent Terras orbit in $\mathbb{Z}^+$, and define its total dwell count $N(X) := \#\{t \ge 0 : m_t \le X\}$. Let $\alpha := H_2(\log_3 2) \approx 0.949956$. There exists an **absolute constant $K > 0$ (independent of $m_0$)** such that for all $X \ge 2$:
+$$N(X) \;\le\; K\, \frac{X^{\alpha}}{\sqrt{\log X}} \;\approx\; K\, \frac{X^{0.94996}}{\sqrt{\log X}}.$$
+
+**Proof:**
+Fix $X \ge 16$ and set $V := \lceil \log_2 X \rceil \ge 4$. Partition $\{t \ge 0 : m_t \in [X/2, X)\}$ into three sets:
+1. **$\mathcal{E}_1(X)$ ($A_V(m_t) \ge \lceil V\log_3 2 \rceil - 2$):** Since all $m_t \in [X/2, X)$ are distinct integers in an interval of length $X/2 < 2^V$, they are distinct mod $2^V$, hence map by the Terras parity-vector bijection to distinct vectors in $\{0, 1\}^V$ with $\ge \lceil V\log_3 2 \rceil - 2$ ones. Since $\log_3 2 > \frac{1}{2}$, the binomial tail bound gives $|\mathcal{E}_1(X)| \le C_1 X^{\alpha} / \sqrt{\log X}$.
+2. **$\mathcal{E}_2(X)$ ($\min_{0 \le i < V} m_{t+i} \le V$):** Each $t \in \mathcal{E}_2(X)$ has $u = t + i$ ($0 \le i < V$) with $m_u \le V$. Since a divergent orbit visits each integer at most once, $N(V) \le V$ trivially, so $|\mathcal{E}_2(X)| \le V \cdot N(V) \le V^2 = (\lceil \log_2 X \rceil)^2$.
+3. **$\mathcal{E}_3(X)$ ($A_V(m_t) \le \lceil V\log_3 2 \rceil - 3$ and $\min_{0 \le i < V} m_{t+i} > V$):** For every $t \in \mathcal{E}_3(X)$, $3^{A_V} < 2^V / 9$, and by the exact Terras product identity:
+   $$m_{t + V} \;=\; m_t \cdot \frac{3^{A_V}}{2^V} \prod_{\substack{0 \le i < V \\ x_{t+i} = 1}}\!\left(1 + \frac{1}{3 m_{t+i}}\right) \;<\; X \cdot \frac{1}{9}\left(1 + \frac{1}{3V}\right)^V \;<\; X \cdot \frac{e^{1/3}}{9} \;<\; \frac{X}{6}.$$
+   Since $t \mapsto t + V$ is injective, $|\mathcal{E}_3(X)| \le N(X / 6)$.
+
+Combining (1)–(3) gives an absolute constant $C > 0$ such that for all $X \ge 16$:
+$$N(X) \;\le\; N(X / 2) \;+\; N(X / 6) \;+\; C\,\frac{X^{\alpha}}{\sqrt{\log X}}.$$
+For all $X \ge X_0 = 200$, $\sqrt{\frac{\log X}{\log(X/2)}}\, 2^{-\alpha} + \sqrt{\frac{\log X}{\log(X/6)}}\, 6^{-\alpha} \le 0.7794 < 0.80$ (tending to $2^{-\alpha} + 6^{-\alpha} \approx 0.69995 < 1$). Choosing $K := \max\bigl(5C,\; \max_{2 \le X \le 200} X^{1-\alpha}\sqrt{\log X}\bigr)$ closes the strong induction:
+$$N(X) \;\le\; (0.80\, K + C)\,\frac{X^{\alpha}}{\sqrt{\log X}} \;\le\; K\,\frac{X^{\alpha}}{\sqrt{\log X}} \qquad (\forall\, X \ge 2).\qquad \square$$
+
+### Corollary 24.2 (Unconditional Superlinear Escape of ALL Divergent Orbits)
+Since $T \le N\bigl(\max_{0 \le t < T} m_t\bigr)$, inverting Theorem 24.1 yields an **absolute constant $c > 0$ (independent of $m_0$)** such that **every** divergent Collatz orbit in $\mathbb{Z}^+$ satisfies:
+$$\max_{0 \le t < T} m_t \;\ge\; c\, T^{\frac{1}{H_2(\log_3 2)}} (\log T)^{\frac{1}{2 H_2(\log_3 2)}} \;\approx\; c\, T^{1.05268} (\log T)^{0.526} \qquad (\forall\, T \ge 2).$$
+In particular, **no divergent Collatz orbit can grow linearly ($O(T)$) or as $O(T^{1.052})$**—every divergent orbit must visit a zero-density subset of $\mathbb{Z}^+$ ($\ll X^{0.94996}/\sqrt{\log X}$) and escape strictly superlinearly. *(The identical proof holds for all $3n + d$ with $d > 0$ odd, and the exact 3-adic dual gives the same bound for past-maxima $N_{\mathrm{pm}}(X)$.)*
+
+
+
+
+
 
 
 
