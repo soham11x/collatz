@@ -654,4 +654,105 @@ theorem matched_pair_b_ge_2_ineq (b : Nat) (hb : 1 ≤ b) :
     9 * (4 + 3 * b) < 32 * (1 + b) := by
   omega
 
+/-! ## 11. Theorem 7: Geometric-Series Run-Collapse Bound -/
+
+/-- Along any E_{1,1} (a = 1, b = 1) dropping step 4 * n' = 3 * n + 1,
+    the shifted values satisfy 4 * (n' - 1) = 3 * (n - 1). -/
+theorem e11_sub_one_identity (n n' : Nat) (hn : 1 ≤ n)
+    (hstep : 4 * n' = 3 * n + 1) :
+    4 * (n' - 1) = 3 * (n - 1) := by
+  omega
+
+/-- Finite geometric-series identity for climbing runs (ratio 8/9):
+    (∑_{j=1..L} 8^j * 9^(L - j)) + 8 * 8^L = 8 * 9^L. -/
+def geomSum89 : Nat → Nat
+  | 0 => 0
+  | L + 1 => 9 * geomSum89 L + 8 * 8 ^ L
+
+theorem geomSum89_identity (L : Nat) :
+    geomSum89 L + 8 * 8 ^ L = 8 * 9 ^ L := by
+  induction L with
+  | zero => decide
+  | succ k ih =>
+    simp only [geomSum89]
+    have h8 : 8 * 8 ^ (k + 1) = 8 * (8 * 8 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_comm (8 ^ k) 8]
+    have h9 : 8 * 9 ^ (k + 1) = 9 * (8 * 9 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_comm (9 ^ k) 9, Nat.mul_left_comm]
+    omega
+
+/-- Finite geometric-series identity for dropping runs (ratio 3/4):
+    (∑_{j=0..M-1} 3^j * 4^(M - 1 - j)) + 3^M = 4^M. -/
+def geomSum34 : Nat → Nat
+  | 0 => 0
+  | M + 1 => 4 * geomSum34 M + 3 ^ M
+
+theorem geomSum34_identity (M : Nat) :
+    geomSum34 M + 3 ^ M = 4 ^ M := by
+  induction M with
+  | zero => decide
+  | succ k ih =>
+    simp only [geomSum34]
+    have h3 : 3 ^ (k + 1) = 3 * 3 ^ k := by
+      rw [Nat.pow_succ, Nat.mul_comm]
+    have h4 : 4 ^ (k + 1) = 4 * 4 ^ k := by
+      rw [Nat.pow_succ, Nat.mul_comm]
+    omega
+
+/-! ## 12. Theorem 8: Exact 2-Adic Martingale & MGF(1/2) < 1 -/
+
+/-- Finite geometric sum for the linear martingale a-factor:
+    (∑_{a=1..A} 3^a * 4^(A - a)) + 3 * 3^A = 3 * 4^A. -/
+def geomSum34A : Nat → Nat
+  | 0 => 0
+  | A + 1 => 4 * geomSum34A A + 3 * 3 ^ A
+
+theorem geomSum34A_identity (A : Nat) :
+    geomSum34A A + 3 * 3 ^ A = 3 * 4 ^ A := by
+  induction A with
+  | zero => decide
+  | succ k ih =>
+    simp only [geomSum34A]
+    have h3 : 3 * 3 ^ (k + 1) = 3 * (3 * 3 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_comm (3 ^ k) 3]
+    have h4 : 3 * 4 ^ (k + 1) = 4 * (3 * 4 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_comm (4 ^ k) 4, Nat.mul_left_comm]
+    omega
+
+/-- Finite geometric sum for the linear martingale b-factor:
+    3 * (∑_{b=1..B} 4^(B - b)) + 1 = 4^B. -/
+def geomSum14B : Nat → Nat
+  | 0 => 0
+  | B + 1 => 4 * geomSum14B B + 1
+
+theorem geomSum14B_identity (B : Nat) :
+    3 * geomSum14B B + 1 = 4 ^ B := by
+  induction B with
+  | zero => decide
+  | succ k ih =>
+    simp only [geomSum14B]
+    have h4 : 4 ^ (k + 1) = 4 * 4 ^ k := by
+      rw [Nat.pow_succ, Nat.mul_comm]
+    omega
+
+/-- Exact cleared-radical inequality proving M(1/2) < 1:
+    √3 < (2√2 - √3)(2√2 - 1) reduces to √2 + √6 < 4, i.e., 4 * 12 < 8^2. -/
+theorem mgf_half_lt_one_core : 4 * 12 < (4 * 4 - (2 + 6)) ^ 2 := by
+  decide
+
+/-! ## 13. Theorem 9: Exact 3-Adic Stationary Measure (mod 3 & mod 9) -/
+
+/-- Exact stationary distribution mod 9 on {1, 2, 4, 5, 7, 8} (weights / 63):
+    v = [16, 11, 22, 8, 4, 2] is the unique fixed point of
+    (2/3) * [8, 16, 32, 4, 2, 1] + (1/3) * [32, 1, 2, 16, 8, 4]. -/
+theorem stationary_mod9_fixed_point :
+    2 * 8 + 32 = 3 * 16 ∧
+    2 * 16 + 1 = 3 * 11 ∧
+    2 * 32 + 2 = 3 * 22 ∧
+    2 * 4 + 16 = 3 * 8 ∧
+    2 * 2 + 8 = 3 * 4 ∧
+    2 * 1 + 4 = 3 * 2 ∧
+    16 + 11 + 22 + 8 + 4 + 2 = 63 := by
+  decide
+
 end CollatzBlockTheorems

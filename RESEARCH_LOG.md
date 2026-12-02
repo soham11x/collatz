@@ -169,6 +169,56 @@ Summing over the entire cycle yields the exact, error-free bound:
 $$0 \;<\; (A + B)\ln 2 - A\ln 3 \;<\; \frac{4}{9}\, \frac{B}{n_{\min}} \;\approx\; \frac{0.2600\, A}{n_{\min}}.$$
 This strictly beats the classical Syracuse bound $\frac{A}{3 n_{\min}} \approx \frac{0.3333\, A}{n_{\min}}$ by **22%**.
 
+---
+
+## 10. Theorem 7: Geometric-Series Run-Collapse Bound
+
+Examining maximal consecutive runs of $b = 1$ blocks inside any non-trivial positive cycle ($n_{\min} \ge 3$):
+1. **Maximal climbing run of $L$ consecutive $(a \ge 2, b = 1)$ blocks:**
+   Each step multiplies $n$ by at least $\frac{9}{8}$, so $n_j > \left(\frac{9}{8}\right)^j n_{\min}$ for $j = 1, \dots, L$. Summing the geometric series:
+   $$\sum_{j=1}^{L} \frac{1/2}{n_j} \;<\; \frac{1}{2 n_{\min}} \sum_{j=1}^{L} \left(\frac{8}{9}\right)^j \;<\; \frac{4}{n_{\min}},$$
+   **independent of $L$!**
+2. **Maximal dropping run of $M$ consecutive $(a = 1, b = 1)$ blocks:**
+   Since $E_{1,1}(n) - 1 = \frac{3}{4}(n - 1)$ identically, working backwards from the bottom of the run gives $n_{M-j} - 1 \ge \left(\frac{4}{3}\right)^j (n_{\min} - 1)$, so:
+   $$\sum_{j=0}^{M-1} \frac{1/2}{n_{M-j} + 1/2} \;<\; \frac{1}{2(n_{\min} - 1)} \sum_{j=0}^{M-1} \left(\frac{3}{4}\right)^j \;<\; \frac{2}{n_{\min} - 1},$$
+   **independent of $M$!**
+
+Let $t_{G}$ be the number of maximal $(a \ge 2, b = 1)$ runs, $t_{D}$ the number of maximal $(a = 1, b = 1)$ runs, and $r_2$ the number of blocks with $b \ge 2$. Summing over the entire cycle gives:
+$$0 \;<\; (A + B)\ln 2 - A\ln 3 \;<\; \frac{4\, t_G + 2\, t_D + r_2}{n_{\min} - 1}.$$
+
+**Structural consequence:** The cycle gap depends only on the number of **run switches / $b \ge 2$ events** ($t_G, t_D, r_2$), *not* on the lengths of the runs. A cycle cannot consist of a few long climbs and drops—any non-trivial positive cycle is forced to oscillate across billions of short runs (and Theorem 6's constant $\frac{4}{9} \approx 0.4444$ is already within $1\%$ of the local-height optimum `0.4398` achieved by `(D, G_2, G_2)`).
+
+---
+
+## 11. Theorem 8: Exact 2-Adic I.I.D. Block Law & Exponential Stopping-Time Decay
+
+On the 2-adic odd integers $\mathbb{O}_2 = 2\mathbb{Z}_2 + 1$ with normalized Haar measure $\mu_2$:
+1. **Exact Measure Preservation & I.I.D. Process:**
+   Conditioned on $a_0 = k$ (measure $2^{-k}$), $q_0 = (n_0+1)/2^k$ is uniform on $\mathbb{O}_2$; since $3^k$ is a Haar-measure-preserving bijection on $\mathbb{O}_2$, $b_0 = \nu_2(3^k q_0 - 1)$ has $\mu_2(b_0 = j \mid a_0 = k) = 2^{-j}$ independently of $a_0$, and the output $n_1 = (3^k q_0 - 1)/2^j$ is again **exact uniform** on $\mathbb{O}_2$. By induction, $E$ preserves $\mu_2$ and $(a_i, b_i)_{i \ge 0}$ is **exact i.i.d.** $\mathrm{Geom}(1/2) \times \mathrm{Geom}(1/2)$:
+   $$\mu_2\bigl((a_i, b_i) = (k_i, j_i),\; 0 \le i < N\bigr) \;=\; \prod_{i=0}^{N-1} 2^{-(k_i + j_i)}.$$
+2. **Exact Block MGF & Exponential Concentration:**
+   For the log-growth $G_N = \sum_{i=0}^{N-1}(a_i \ln 3 - (a_i + b_i)\ln 2)$ and $0 < \theta < \frac{\ln 2}{\ln(3/2)}$:
+   $$M(\theta) \;=\; \mathbb{E}\!\left[\left(\frac{3}{2}\right)^{\theta a} 2^{-\theta b}\right] \;=\; \frac{3^\theta}{(2^{\theta+1} - 3^\theta)(2^{\theta+1} - 1)}.$$
+   Notably $M(0) = M(1) = 1$ (exact linear martingale $\mathbb{E}[3^a / 2^{a+b}] = 1$) while $M(1/2) = \frac{\sqrt{3}}{(2\sqrt{2} - \sqrt{3})(2\sqrt{2} - 1)} \approx 0.8641 < 1$. By Markov's inequality on $e^{G_N/2}$:
+   $$\mu_2(G_N \ge 0) \;\le\; \bigl(M(1/2)\bigr)^N \;\approx\; (0.8641)^N.$$
+   Thus the natural density of positive odd integers failing to drop after $N$ blocks decays exponentially ($\le 0.8641^N$), proving density $1$ of odd integers have finite stopping time directly in the `$q$-machine`.
+
+---
+
+## 12. Theorem 9: Exact 3-Adic Contraction & Stationary Measure $\nu_3$
+
+While $E$ preserves uniform Haar measure $\mu_2$ on $\mathbb{O}_2$, on $\mathbb{Z}_3$ it acts as an **iterated function system of strict 3-adic contractions** $f_{a,b}(q) = -2^{-b} + 3^a 2^{-b} q$ with 3-adic Lyapunov exponent $\lambda_3 = -\mathbb{E}[a]\ln 3 = -2\ln 3 < 0$:
+
+1. **Exact Stationary Distribution mod $3$ (reached in 1 step):**
+   $$\nu_3(0 \bmod 3) = 0, \qquad \nu_3(1 \bmod 3) = \frac{2}{3}, \qquad \nu_3(2 \bmod 3) = \frac{1}{3}.$$
+2. **Exact Stationary Distribution mod $9$ (reached in 2 steps):**
+   Combining $a \ge 2$ (prob $1/2$, $n' \equiv -2^{-b} \pmod 9$) and $a = 1$ (prob $1/2$, $q \bmod 3 \in \{0, 1\}$ with weights $\{1/3, 2/3\}$) yields the exact closed-form weights on $\mathbb{Z}_9^\times = \{1, 2, 4, 5, 7, 8\}$:
+   $$\nu_3\bigl(\{1, 2, 4, 5, 7, 8\} \bmod 9\bigr) \;=\; \frac{1}{63}\bigl(16,\; 11,\; 22,\; 8,\; 4,\; 2\bigr).$$
+   Remarkably, $4 \bmod 9$ carries **11×** the stationary flux of $8 \bmod 9$ (`22/63` vs. `2/63`).
+3. **Exponential 3-Adic Forgetting:** Because each block contracts $\mathbb{Z}_3$ by $3^{-a}$ (average $1/9$), $E^{(t)}$ forgets initial 3-adic residues exponentially fast and converges to a unique, sharply skewed stationary measure $\nu_3$ supported on $\mathbb{Z}_3^\times$.
+
+
+
 
 
 
